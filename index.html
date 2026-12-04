@@ -15307,6 +15307,12 @@ function _bkPlanTable(Y,ED){
   h+='<tr style="font-weight:900;background:#f1f5f9"><td style="'+td+';text-align:center" colspan="2">합 계</td><td style="'+n+'">'+fm(T.sup)+'</td><td style="'+n+'">'+fm(T.self)+'</td><td style="'+n+'">'+fm(T.sup+T.self)+'</td><td style="'+n+'">'+fm(T.prev)+'</td><td style="'+td+'" colspan="2"></td></tr></table>';
   return h+'<div style="font-size:11.5px;color:#475569;margin:4px 0 12px">지원금은 신청 금액이라 승인 결과에 따라 바뀔 수 있어요. 자부담은 청년회 통장에서 나가요(아래 예산안 지출에 포함). 단오제 등 청년회 통장 사업은 아래 예산안에 있어요.</div>';
 }
+// 행사 세입에서 지원금 주는 곳 (자부담 줄 빼고) — 예: 한수원, 영광군
+function _bkSupSrc(D){
+  var L=D&&D.Inc, arr=Array.isArray(L)?L:Object.keys(L||{}).map(function(k){ return L[k]; }), o={};
+  arr.forEach(function(r){ if(!r||/자부담/.test(String(r.tp||""))) return; var n=String(r.sub||r.card||r.tp||"").trim(); if(n) o[n]=1; });
+  return Object.keys(o).join(', ')||'-';
+}
 function _bkAgmDoc(Y,A,ED){
   A=Object.assign({},A); if(!String(A.agenda||"").trim()) A.agenda=_bkAgmDef(Y).agenda;   // 안건 비면 기본 안건
   var org=(typeof SYS_PARENT!=="undefined"&&SYS_PARENT)||(typeof SYS_NAME!=="undefined"?SYS_NAME:""), N=Y+1;
@@ -15346,11 +15352,11 @@ function _bkAgmDoc(Y,A,ED){
     var RY=_bkYearCalc(Y), lk=A.link||{}, t={ext:0,self:0,xt:0};
     h+='<div class="pg">'+sec('참고 : '+Y+'년도 사업별 전체 규모 (지원금 포함)')
       +'<div style="font-size:13px;line-height:1.7;border:1.5px solid #b45309;background:#fff7ed;padding:8px 10px;margin-bottom:10px">※ 제1호 결산(정산서)은 <b>청년회 통장</b> 기준이라, 한수원·면 지원금으로 쓴 돈은 들어가지 않아요. 이 표는 사업 전체 규모를 보여주는 <b>참고 자료</b>예요 — <b>청년회 결산 금액과 더하면 안 돼요.</b> 청년회가 낸 자부담과 청년회로 귀속된 돈은 이미 청년회 결산에 들어가 있어요.</div>'
-      +'<table style="border-collapse:collapse;width:100%;font-size:13px"><tr><td style="'+HH+'" rowspan="2">사 업</td><td style="'+HH+'" colspan="3">사업 전체 집행</td><td style="'+HH+'" colspan="3">청년회 결산에 들어간 금액</td></tr><tr><td style="'+HH+'">지원금으로</td><td style="'+HH+'">자부담으로</td><td style="'+HH+'">합 계</td><td style="'+HH+'">연결 대분류</td><td style="'+HH+'">수입</td><td style="'+HH+'">지출</td></tr>'
+      +'<table style="border-collapse:collapse;width:100%;font-size:13px"><tr><td style="'+HH+'" rowspan="2">사 업</td><td style="'+HH+'" colspan="4">사업 전체 집행</td><td style="'+HH+'" colspan="3">청년회 결산에 들어간 금액</td></tr><tr><td style="'+HH+'">지원처</td><td style="'+HH+'">지원금</td><td style="'+HH+'">자부담</td><td style="'+HH+'">합 계</td><td style="'+HH+'">연결 대분류</td><td style="'+HH+'">수입</td><td style="'+HH+'">지출</td></tr>'
       +S.map(function(x){ var ext=x.r.xt-x.r.selfX, bg=lk[x.e.evtId]!=null?lk[x.e.evtId]:"", bi=bg?((RY.inc[bg]||{})._t||0):0, bo=bg?((RY.exp[bg]||{})._t||0):0; t.ext+=ext; t.self+=x.r.selfX; t.xt+=x.r.xt;
-        return '<tr><td style="'+tdd+';font-weight:700">'+esc(_evtNm(x.e))+'</td><td style="'+nn+'">'+fm(ext)+'</td><td style="'+nn+'">'+fm(x.r.selfX)+'</td><td style="'+nn+';font-weight:800">'+fm(x.r.xt)+'</td><td style="'+tdd+';font-size:12px">'+esc(bg||'-')+'</td><td style="'+nn+'">'+(bg?fm(bi)+_bkMidLines((RY.inc[bg]||{}).mids):'-')+'</td><td style="'+nn+'">'+(bg?fm(bo)+_bkMidLines((RY.exp[bg]||{}).mids):'-')+'</td></tr>'; }).join('')
-      +'<tr style="font-weight:900;background:#f1f5f9"><td style="'+tdd+';text-align:center">합 계</td><td style="'+nn+'">'+fm(t.ext)+'</td><td style="'+nn+'">'+fm(t.self)+'</td><td style="'+nn+'">'+fm(t.xt)+'</td><td style="'+tdd+'" colspan="3"></td></tr></table>'
-      +'<div style="font-size:12px;color:#475569;margin-top:6px;line-height:1.6">· 지원금으로 = 행사 집행 중 한수원·면 지원금(카드)으로 쓴 돈 · 자부담으로 = 청년회 통장에서 낸 돈<br>· 청년회 결산에 들어간 금액 = 그 사업과 짝인 청년회 통장 대분류의 '+Y+'년 수입(귀속·후원 등)·지출(자부담 등)</div></div>';
+        return '<tr><td style="'+tdd+';font-weight:700">'+esc(_evtNm(x.e))+'</td><td style="'+tdd+';font-size:12px">'+esc(_bkSupSrc(ED[x.e.evtId]))+'</td><td style="'+nn+'">'+fm(ext)+'</td><td style="'+nn+'">'+fm(x.r.selfX)+'</td><td style="'+nn+';font-weight:800">'+fm(x.r.xt)+'</td><td style="'+tdd+';font-size:12px">'+esc(bg||'-')+'</td><td style="'+nn+'">'+(bg?fm(bi)+_bkMidLines((RY.inc[bg]||{}).mids):'-')+'</td><td style="'+nn+'">'+(bg?fm(bo)+_bkMidLines((RY.exp[bg]||{}).mids):'-')+'</td></tr>'; }).join('')
+      +'<tr style="font-weight:900;background:#f1f5f9"><td style="'+tdd+';text-align:center" colspan="2">합 계</td><td style="'+nn+'">'+fm(t.ext)+'</td><td style="'+nn+'">'+fm(t.self)+'</td><td style="'+nn+'">'+fm(t.xt)+'</td><td style="'+tdd+'" colspan="3"></td></tr></table>'
+      +'<div style="font-size:12px;color:#475569;margin-top:6px;line-height:1.6">· 지원처 = 그 사업 세입에 적힌 지원금 주는 곳 · 지원금 = 지원처 돈으로 쓴 금액 · 자부담 = 청년회 통장에서 낸 금액<br>· 청년회 결산에 들어간 금액 = 그 사업과 짝인 청년회 통장 대분류의 '+Y+'년 수입(귀속·후원 등)·지출(자부담 등)</div></div>';
     if(A.all){ var _se=BK.evtD, _sv=BK_EVT; BK.evtD=Object.assign({},BK.evtD||{},ED);
       S.forEach(function(x){ BK_EVT=x.e.evtId; h+='<div class="pg">'+sec('사업별 결산 — '+esc(_evtNm(x.e)))+_bkEvtDoc()+'</div>'; });
       BK.evtD=_se; BK_EVT=_sv; S=[]; }
