@@ -15070,6 +15070,22 @@ function _bkBudRows(Y){
   var open=0; P1.accts.forEach(function(a){ open+=P1.per[a._k].close; });
   out.carry=(B.carry==null?open:Number(B.carry)); out.carryCalc=open; out.P1=P1; return out;
 }
+// 예산안 화면·인쇄에 「내년 사업계획 총괄」(행사에 올린 지원금·자부담 계획) 같이 — 행사 자료는 한 번 불러와 기억
+function _bkBudPlanED(Y){
+  var N=Y+1, W=window.__bkBudED=window.__bkBudED||{};
+  if(W[N]) return W[N];
+  var ids=_bkEvtAll().filter(function(e){ return +e.yr===N||+e.yr===Y; }).map(function(e){ return e.evtId; });
+  if(!ids.length){ W[N]={}; return W[N]; }
+  if(!window.__bkBudLoading){ window.__bkBudLoading=1; _bkEvtLoadAll(ids).then(function(d){ W[N]=d; window.__bkBudLoading=0; if(typeof draw==="function") draw(); }); }
+  return null;
+}
+function _bkBudPlanBox(Y){
+  var N=Y+1; if(!_bkEvtAll().some(function(e){ return +e.yr===N; })) return '';
+  var ED=_bkBudPlanED(Y);
+  if(!ED) return '<div style="margin:6px 0 12px;font-size:13px;color:#64748b">🎪 '+N+'년도 사업계획(행사) 금액 불러오는 중…</div>';
+  return '<div style="margin:6px 0 14px;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:8px 10px"><div style="font-size:12.5px;color:#92400e;font-weight:700;margin-bottom:4px">🎪 행사에 올려 둔 '+N+'년도 사업계획 금액 — 자동으로 가져와요 (고치려면 각 행사의 세입·세출에서)</div>'+_bkPlanTable(Y,ED)+'</div>';
+}
+function _bkBudPlanDocWrap(Y){ var ED=(window.__bkBudED||{})[Y+1]; return (ED&&_bkEvtAll().some(function(e){ return +e.yr===Y+1; })?_bkPlanTable(Y,ED):'')+_bkBudgetDoc(Y); }
 function _bkBudgetView(){
   var Y=BK_PY, N=Y+1; _bkBudLoad(N);
   var D=_bkBudRows(Y), cur=today().slice(0,4)===String(Y)?' <span style="font-size:11px;color:#b45309">(~'+(+today().slice(5,7))+'월)</span>':'';
@@ -15077,7 +15093,8 @@ function _bkBudgetView(){
   var h='<div id="bkBudEditing" style="background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:14px">';
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><b style="font-size:18px;flex:1">📋 '+N+'년도 예산안 <span style="font-size:13px;color:#475569;font-weight:600">'+(Y-1)+'·'+Y+'년 결산과 나란히 — 연도는 위 ◀ ▶ (결산연도 '+Y+')</span></b>';
   h+='<button class="btn btn-s" style="background:#0f766e;color:#fff;font-weight:800" onclick="_bkBudFill('+Y+')">'+Y+'년 결산으로 채우기</button><button class="btn btn-s" style="background:#475569;color:#fff;font-weight:700" onclick="_bkBudFill('+(Y-1)+')">'+(Y-1)+'년 결산으로</button><button class="btn btn-s" style="background:#7c3aed;color:#fff;font-weight:700" onclick="_bkBudRound()">만원 단위 반올림</button>';
-  h+='<button class="btn" style="background:#1d4ed8;color:#fff;font-weight:900" onclick="_bkBudSave('+N+')">💾 저장</button><button class="btn btn-s" style="background:#15803d;color:#fff;font-weight:800" onclick="_bkDocXlsx(_bkBudgetDoc('+Y+'),\''+N+'년도_예산안\')">📗 엑셀</button><button class="btn btn-s" style="background:#334155;color:#fff;font-weight:800" onclick="_bkDocPrint(_bkBudgetDoc('+Y+'),\'portrait\')">🖨 인쇄</button></div>';
+  h+='<button class="btn" style="background:#1d4ed8;color:#fff;font-weight:900" onclick="_bkBudSave('+N+')">💾 저장</button><button class="btn btn-s" style="background:#15803d;color:#fff;font-weight:800" onclick="_bkDocXlsx(_bkBudPlanDocWrap('+Y+'),\''+N+'년도_예산안\')">📗 엑셀</button><button class="btn btn-s" style="background:#334155;color:#fff;font-weight:800" onclick="_bkDocPrint(_bkBudPlanDocWrap('+Y+'),\'portrait\')">🖨 인쇄</button></div>';
+  h+=_bkBudPlanBox(Y);
   var sumOf=function(L,f){ var s=0; L.forEach(function(r){ s+=Number(r[f])||0; }); return s; };
   var bi=sumOf(D.inc,"amt"), be=sumOf(D.exp,"amt");
   h+='<div style="font-weight:900;margin:6px 0 4px">□ 예산 총괄</div><table style="border-collapse:collapse;width:100%;max-width:640px;font-size:14px"><tr><td style="'+th+'">구분</td><td style="'+th+'">금액</td><td style="'+th+'">비고</td></tr>';
