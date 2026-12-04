@@ -14483,7 +14483,7 @@ function _bkDashCharts(R){
 var BK_RS="big", BK_MERGE=true;   // 같은 대분류·계정과목 칸 병합
 var BK_RS_LIST=[["gov","🏛 정산서","월례회 문서 양식 — 결재란 · 집행현황(이월금·수입금) · 집행내역(비목·항목·내역)"],["monthly","🗓 월별 정산 (1~12월)","총회용 — 달마다 전월 이월 · 입금 · 출금 · 잔액 한 줄씩"],["pnl","⚖ 사업별 수입·지출","대분류마다 들어온 돈·쓴 돈·남은 돈을 옆에 — 같은 대분류는 칸 병합"],["big","📂 대분류별","엑셀 「정산보고서」 — 대분류 비중 + 대분류별 상세"],["date","📅 일자순","엑셀 「정산보고」 — 날짜 순서대로 수입·지출"],["acct","🧾 계정과목별","엑셀 「항목별 정산보고」 — 계정과목 비율 + 내역"],["month","📈 월별 추이","기업식 손익 추이표 — 대분류 × 월"],["yoy","🔁 전년 대비","기업식 — 올해와 작년 같은 기간 비교, 증감·증감률"]];
 function _bkRsPicker(){
-  return '<style>.bkRsGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin:-4px 0 8px}.bkRsGrid button{display:block;min-width:0;overflow:hidden;text-align:left;border:2px solid #cbd5e1;border-radius:9px;padding:6px 9px;background:#fff;color:#0f172a;cursor:pointer;line-height:1.3}.bkRsGrid button b{display:block;font-size:13.5px}.bkRsGrid button span{display:block;font-size:11px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bkRsGrid button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}.bkRsGrid button.on span{color:#dbeafe}@media(max-width:700px){.bkRsGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.bkRsGrid button span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}</style><div style="font-size:13px;font-weight:800;color:#475569;margin:-4px 0 6px">📄 보고서 모양 — 지금: <span style="color:#1d4ed8">'+esc((BK_RS_LIST.filter(function(o){ return o[0]===BK_RS; })[0]||["",""])[1])+'</span></div><div class="bkRsGrid">'+BK_RS_LIST.map(function(o){ var on=BK_RS===o[0]; return '<button class="'+(on?'on':'')+'" title="'+esc(o[2])+'" onclick="BK_RS=\''+o[0]+'\';draw()"><b>'+(on?'✓ ':'')+o[1]+'</b><span>'+esc(o[2])+'</span></button>'; }).join('')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 12px">'+(true?'<label style="display:flex;gap:5px;align-items:center;font-weight:800;margin-left:6px;background:#fff;border:2px solid #7c3aed;border-radius:8px;padding:4px 10px;cursor:pointer"><input type="checkbox" '+(BK_MERGE?'checked':'')+' onchange="BK_MERGE=this.checked;draw()" style="width:17px;height:17px"> 같은 '+(BK_RS==="date"?'날짜':(BK_RS==="acct"||BK_BIG?'계정과목':'대분류'))+' 칸 병합'+((BK_RS==="month"||BK_RS==="yoy")?' <span style="font-size:11px;font-weight:600;color:#64748b">(이 모양은 합칠 칸 없음)</span>':(BK_RS==="gov"?' <span style="font-size:11px;font-weight:600;color:#64748b">(정산서는 항상 병합)</span>':''))+'</label><label style="display:flex;gap:5px;align-items:center;font-weight:800;background:#fff;border:2px solid #0f766e;border-radius:8px;padding:4px 10px;cursor:pointer"><input type="checkbox" '+(BK_SIGNON?'checked':'')+' onchange="BK_SIGNON=this.checked;draw()" style="width:17px;height:17px"> ✍ 결재란</label>'+(BK_SIGNON?_bkEsgBtn():'')+'':'')+(BK_RS==="monthly"?'<label style="display:flex;gap:5px;align-items:center;font-weight:800;font-size:13px;background:#fff;border:2px solid #1d4ed8;border-radius:8px;padding:3px 8px">자세히 <select onchange="BK_MDET=+this.value;draw()" style="padding:3px 4px;font-weight:700">'+[[0,"월 합계만"],[1,"달마다 항목별"],[2,"달마다 세부 내역까지"]].map(function(o){ return '<option value="'+o[0]+'"'+(BK_MDET===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>':'')+'</div>';
+  return '<style>.bkRsGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin:-4px 0 8px}.bkRsGrid button{display:block;min-width:0;overflow:hidden;text-align:left;border:2px solid #cbd5e1;border-radius:9px;padding:6px 9px;background:#fff;color:#0f172a;cursor:pointer;line-height:1.3}.bkRsGrid button b{display:block;font-size:13.5px}.bkRsGrid button span{display:block;font-size:11px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bkRsGrid button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}.bkRsGrid button.on span{color:#dbeafe}@media(max-width:700px){.bkRsGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.bkRsGrid button span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}</style><div style="font-size:13px;font-weight:800;color:#475569;margin:-4px 0 6px">📄 보고서 모양 — 지금: <span style="color:#1d4ed8">'+esc((BK_RS_LIST.filter(function(o){ return o[0]===BK_RS; })[0]||["",""])[1])+'</span></div><div class="bkRsGrid">'+BK_RS_LIST.map(function(o){ var on=BK_RS===o[0]; return '<button class="'+(on?'on':'')+'" title="'+esc(o[2])+'" onclick="BK_RS=\''+o[0]+'\';draw()"><b>'+(on?'✓ ':'')+o[1]+'</b><span>'+esc(o[2])+'</span></button>'; }).join('')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 12px">'+(true?'<label style="display:flex;gap:5px;align-items:center;font-weight:800;margin-left:6px;background:#fff;border:2px solid #7c3aed;border-radius:8px;padding:4px 10px;cursor:pointer"><input type="checkbox" '+(BK_MERGE?'checked':'')+' onchange="BK_MERGE=this.checked;draw()" style="width:17px;height:17px"> 같은 '+(BK_RS==="date"?'날짜':(BK_RS==="acct"||BK_BIG?'계정과목':'대분류'))+' 칸 병합'+((BK_RS==="month"||BK_RS==="yoy")?' <span style="font-size:11px;font-weight:600;color:#64748b">(이 모양은 합칠 칸 없음)</span>':(BK_RS==="gov"?' <span style="font-size:11px;font-weight:600;color:#64748b">(정산서는 항상 병합)</span>':''))+'</label><label style="display:flex;gap:5px;align-items:center;font-weight:800;background:#fff;border:2px solid #0f766e;border-radius:8px;padding:4px 10px;cursor:pointer"><input type="checkbox" '+(BK_SIGNON?'checked':'')+' onchange="BK_SIGNON=this.checked;draw()" style="width:17px;height:17px"> ✍ 결재란</label>'+(BK_SIGNON?_bkEsgBtn():'')+'':'')+(BK_RS==="monthly"?'<label style="display:flex;gap:5px;align-items:center;font-weight:800;font-size:13px;background:#fff;border:2px solid #1d4ed8;border-radius:8px;padding:3px 8px">자세히 <select onchange="BK_MDET=+this.value;draw()" style="padding:3px 4px;font-weight:700">'+[[0,"월 합계만"],[1,"달마다 항목별"],[2,"달마다 세부 내역까지"]].map(function(o){ return '<option value="'+o[0]+'"'+(BK_MDET===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label><label style="display:flex;gap:5px;align-items:center;font-weight:800;font-size:13px;background:#fff;border:2px solid #1d4ed8;border-radius:8px;padding:3px 8px">주요 내용 <select onchange="BK_MWHAT=this.value;draw()" style="padding:3px 4px;font-weight:700">'+[["big","대분류로"],["mid","계정과목으로"],["off","끄기"]].map(function(o){ return '<option value="'+o[0]+'"'+(BK_MWHAT===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>':'')+'</div>';
 }
 // 대분류(또는 대분류 하나 골랐으면 계정과목) → {이름:{t, list}}
 function _bkRsGroups(G, byMid){
@@ -14505,6 +14505,23 @@ function _bkMonthlyHtml(Y,det){
     +'<div style="font-size:11.5px;color:#b45309;margin-top:4px;line-height:1.6">※ 합계 표의 잔액은 여러 통장을 더한 금액이라 통장 하나와는 안 맞아요 — 통장과 맞춰 볼 때는 위의 통장별 표를 보세요. 통장끼리 옮긴 돈(통장간 이체)은 입금·출금에 둘 다 들어가요.</div>';
   return h;
 }
+// 월별 정산 「주요 내용」 — 그 달 수입·지출을 금액 큰 순으로 (통장간 이체·이월은 뺌). BK_MWHAT: off / big(대분류) / mid(계정과목)
+var BK_MWHAT="big";
+function _bkMonWhat(R){
+  var mode=BK_MWHAT||"big";
+  var top=function(G,n){
+    var M={};
+    Object.keys(G).forEach(function(b){ if(b===BK_XFER||b===BK_CARRY) return; var nb=b.replace(/^❓\s*/,'미분류 ');
+      if(mode==="mid") Object.keys(G[b].mids).forEach(function(m){ var k=(m==="(계정과목 없음)"?nb:m); M[k]=(M[k]||0)+G[b].mids[m]._t; });
+      else M[nb]=(M[nb]||0)+G[b]._t; });
+    var ks=Object.keys(M).sort(function(a,b){ return M[b]-M[a]; });
+    return ks.slice(0,n).map(function(k){ return esc(k)+' <b>'+fm(M[k])+'</b>'; }).join(' · ')+(ks.length>n?' 외 '+(ks.length-n):'');
+  };
+  var i=top(R.inc,99), o=top(R.exp,99), h=[];   // 전부 (외 N으로 줄이지 않음)
+  if(i) h.push('<span style="color:#166534;font-weight:800">수입</span> '+i);
+  if(o) h.push('<span style="color:#b91c1c;font-weight:800">지출</span> '+o);
+  return h.join('<br>');
+}
 function _bkMonthlyOne(Y,det,title){
   var sv=BK_BIG; BK_BIG="";
   var now=today().slice(0,7), rows=[], sIn=0, sOut=0, first=null, last=null;
@@ -14518,16 +14535,17 @@ function _bkMonthlyOne(Y,det,title){
   BK_BIG=sv;
   var c='border:1px solid #64748b;padding:6px 10px;text-align:right;white-space:nowrap;font-size:13.5px', hd='border:1px solid #64748b;padding:7px 10px;background:#1e293b;color:#fff;font-size:13.5px;text-align:center';
   var h='<div style="font-weight:900;margin:14px 0 6px;font-size:15px">▣ '+Y+'년 월별 정산'+(title?' — <span style="color:#1d4ed8">'+esc(title)+'</span>':'')+' <span style="font-size:12px;color:#475569;font-weight:600">(단위: 원)</span></div>';
-  h+='<table style="border-collapse:collapse;width:100%"><tr><th style="'+hd+';width:70px">월</th><th style="'+hd+'">전월 이월</th><th style="'+hd+'">입 금</th><th style="'+hd+'">출 금</th><th style="'+hd+'">잔 액</th></tr>';
+  h+='<table style="border-collapse:collapse;width:100%"><tr><th style="'+hd+';width:70px">월</th><th style="'+hd+'">전월 이월</th><th style="'+hd+'">입 금</th><th style="'+hd+'">출 금</th><th style="'+hd+'">잔 액</th>'+(BK_MWHAT!=="off"?'<th style="'+hd+';min-width:170px">주요 내용 ('+(BK_MWHAT==="mid"?'계정과목':'대분류')+')</th>':'')+'</tr>';
   rows.forEach(function(r){
     var dash='<span style="color:#cbd5e1">-</span>';
     h+='<tr'+(r.fut?' style="color:#94a3b8"':'')+'><td style="'+c+';text-align:center;font-weight:800">'+r.m+'월</td>'
       +'<td style="'+c+'">'+(r.fut?dash:fm(r.open))+'</td>'
       +'<td style="'+c+';color:'+(r.fut?'inherit':'#166534')+'">'+(r.fut?dash:(r.inc?fm(r.inc):dash))+'</td>'
       +'<td style="'+c+';color:'+(r.fut?'inherit':'#b91c1c')+'">'+(r.fut?dash:(r.exp?fm(r.exp):dash))+'</td>'
-      +'<td style="'+c+';font-weight:800">'+(r.fut?dash:fm(r.close))+'</td></tr>';
+      +'<td style="'+c+';font-weight:800">'+(r.fut?dash:fm(r.close))+'</td>'
+      +(BK_MWHAT!=="off"?'<td style="'+c+';text-align:left;white-space:normal;font-size:11.5px;line-height:1.5;color:#334155">'+(r.fut?'':_bkMonWhat(r.R))+'</td>':'')+'</tr>';
   });
-  h+='<tr style="font-weight:900;background:#e2e8f0"><td style="'+c+';text-align:center">합 계</td><td style="'+c+'">'+fm(first||0)+'</td><td style="'+c+';color:#166534">'+fm(sIn)+'</td><td style="'+c+';color:#b91c1c">'+fm(sOut)+'</td><td style="'+c+'">'+fm(last||0)+'</td></tr></table>';
+  h+='<tr style="font-weight:900;background:#e2e8f0"><td style="'+c+';text-align:center">합 계</td><td style="'+c+'">'+fm(first||0)+'</td><td style="'+c+';color:#166534">'+fm(sIn)+'</td><td style="'+c+';color:#b91c1c">'+fm(sOut)+'</td><td style="'+c+'">'+fm(last||0)+'</td>'+(BK_MWHAT!=="off"?'<td style="'+c+'"></td>':'')+'</tr></table>';
   h+='<div style="font-size:11.5px;color:#475569;margin-top:6px;line-height:1.6">· 전월 이월 = 그달 1일 시작 잔액 · 잔액 = 전월 이월 + 입금 − 출금<br>· 합계 줄: 이월은 1월 시작 잔액, 잔액은 '+(Y===+now.slice(0,4)?'이번 달':'12월')+' 말 잔액 · 통장간 이체·환불도 통장 그대로 포함</div>';
   if(det>0) h+=_bkMonthlyDetail(rows,det);
   return h;
@@ -15225,7 +15243,7 @@ function _bkAgmView(){
     +ACs.map(function(a){ return '<label style="cursor:pointer;font-weight:700;font-size:13.5px"><input type="checkbox" class="agAcc" value="'+esc(a._k)+'" '+(ACsel.indexOf(a._k)>=0?'checked':'')+'> '+esc(a.nm)+'</label>'; }).join('')+'</div></div>';
   h+='<div style="margin-top:10px;font-size:13.5px;background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:8px 10px"><b>📑 제1호 결산에 넣을 보고서</b> <span style="font-size:12px;color:#475569">총회에서 무엇을 달라고 할지 모르니 필요한 것만 골라 담아요 (위에서부터 이 순서로 들어가요)</span>'
     +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px;margin-top:6px">'+BK_RS_LIST.map(function(o){ return '<span style="display:flex;gap:4px;align-items:center"><label style="cursor:pointer;font-weight:700;font-size:13px;flex:1"><input type="checkbox" class="agRs" value="'+o[0]+'" '+(RSsel.indexOf(o[0])>=0?'checked':'')+'> '+o[1]+'</label><button type="button" title="이 보고서만 바로 뽑기" onclick="_bkAgmSave('+Y+',{only:\''+o[0]+'\'})" style="border:none;background:#1d4ed8;color:#fff;border-radius:6px;padding:2px 7px;font-size:12px;font-weight:800;cursor:pointer">🖨</button></span>'; }).join('')+'</div>'
-    +'<div style="margin-top:6px;font-size:13px;font-weight:700">🗓 월별 정산 자세히 <select id="agMdet" style="padding:3px 6px;font-weight:700">'+[[0,"월 합계만"],[1,"달마다 항목별"],[2,"달마다 세부 내역까지"]].map(function(o){ return '<option value="'+o[0]+'"'+((+(A.mdet||0))===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div></div>';
+    +'<div style="margin-top:6px;font-size:13px;font-weight:700">🗓 월별 정산 자세히 <select id="agMdet" style="padding:3px 6px;font-weight:700">'+[[0,"월 합계만"],[1,"달마다 항목별"],[2,"달마다 세부 내역까지"]].map(function(o){ return '<option value="'+o[0]+'"'+((+(A.mdet||0))===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select> · 주요 내용 <select id="agMwhat" style="padding:3px 6px;font-weight:700">'+[["big","대분류로"],["mid","계정과목으로"],["off","끄기"]].map(function(o){ return '<option value="'+o[0]+'"'+((A.mwhat||"big")===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div></div>';
   h+='<div style="margin-top:10px;font-size:13.5px;background:#fff7ed;border:1px solid #fdba74;border-radius:8px;padding:8px 10px"><b>🧾 일부만 뽑기</b> <span style="font-size:12px;color:#475569">총회에서 달라는 것만 따로 뽑을 때 — 체크한 부분만 나와요</span><div style="display:flex;gap:4px 14px;flex-wrap:wrap;margin-top:6px">'
     +[["cover","표지 · 회의 순서 · 안건"],["settle","제1호 결산 (📑에서 고른 보고서)"],["events","행사별 결산"],["plan","제2호 사업계획 · 예산"],["officers","제3·4호 임원 · 기타"],["minutes","회의록"],["sign","참석자 서명부"]].map(function(o){ return '<label style="cursor:pointer;font-weight:700;font-size:13px"><input type="checkbox" class="agPart" value="'+o[0]+'" '+(o[0]==="settle"?'checked':'')+'> '+o[1]+'</label>'; }).join('')
     +'</div><button class="btn btn-s" style="margin-top:6px;background:#c2410c;color:#fff;font-weight:900" onclick="_bkAgmSave('+Y+',3)">🖨 고른 부분만 뽑기</button></div>';
@@ -15242,7 +15260,7 @@ function _bkAgmSave(Y,print){
   var g=function(i){ var e=document.getElementById(i); return e?e.value:""; };
   var o={date:g("agDate").trim(), place:g("agPlace").trim(), agenda:g("agAgenda"), plan:g("agPlan"), officers:g("agOff"), etc:g("agEtc"), evts:[].slice.call(document.querySelectorAll(".agEvt")).filter(function(c){ return c.checked; }).map(function(c){ return c.value; }), link:{},
     rs:[].slice.call(document.querySelectorAll(".agRs")).filter(function(c){ return c.checked; }).map(function(c){ return c.value; }),
-    accts:[].slice.call(document.querySelectorAll(".agAcc")).filter(function(c){ return c.checked; }).map(function(c){ return c.value; }), mdet:+((document.getElementById("agMdet")||{}).value||0)};
+    accts:[].slice.call(document.querySelectorAll(".agAcc")).filter(function(c){ return c.checked; }).map(function(c){ return c.value; }), mdet:+((document.getElementById("agMdet")||{}).value||0), mwhat:((document.getElementById("agMwhat")||{}).value||"big")};
   document.querySelectorAll(".agLink").forEach(function(e){ o.link[e.getAttribute("data-e")]=e.value; });
   fbDb.ref('/main/BankAGM/'+Y).set(o).then(async function(){ toast("💾 총회 자료 저장"); if(!print) return;
     var all=(print===2), ids=(o.evts||[]).slice(); _bkEvtAll().forEach(function(e){ if((+e.yr===Y+1||+e.yr===Y||(all&&+e.yr===Y-1))&&ids.indexOf(e.evtId)<0) ids.push(e.evtId); });
@@ -15278,8 +15296,8 @@ function _bkAgmDoc(Y,A,ED){
   // 제1호 결산
   // 제1호 결산에 넣을 보고서 — 총회 자료 화면에서 고른 것 (기본: 정산서 · 월별 정산 · 사업별)
   var RS=(A.rs&&A.rs.length)?A.rs:["gov","monthly","pnl"], first=true;
-  var sv={pm:BK_PM,rs:BK_RS,big:BK_BIG,det:BK_DET,sg:BK_SIGNON,mg:BK_MERGE,sel:BK_SEL};
-  BK_PM=0; BK_BIG=""; BK_MERGE=true;
+  var sv={pm:BK_PM,rs:BK_RS,big:BK_BIG,det:BK_DET,sg:BK_SIGNON,mg:BK_MERGE,sel:BK_SEL,mw:BK_MWHAT};
+  BK_PM=0; BK_BIG=""; BK_MERGE=true; BK_MWHAT=A.mwhat||"big";
   if(A.accts&&A.accts.length){ var _so={}; _bkAccts().forEach(function(a){ _so[a._k]=A.accts.indexOf(a._k)>=0; }); BK_SEL=_so; }
   var accNm=esc(_bkAccts().filter(function(a){ return !BK_SEL||BK_SEL[a._k]!==false; }).map(function(a){ return a.nm; }).join(', '));
   BK_RS_LIST.forEach(function(o){
@@ -15294,7 +15312,7 @@ function _bkAgmDoc(Y,A,ED){
     h+='<div class="pg">'+sec(first?(k==="gov"?'제1호 의안 : '+Y+'년도 사업실적 및 결산 승인의 건':'제1호 의안 : '+Y+'년도 결산 — '+nm):'제1호 의안 (붙임) : '+Y+'년도 '+nm)+(first?'<div style="font-size:12.5px;color:#334155;margin:-6px 0 8px">청년회 통장('+accNm+') 기준 결산 — '+esc(nm)+'</div>':'')+body+'</div>';
     first=false;
   });
-  BK_PM=sv.pm; BK_RS=sv.rs; BK_BIG=sv.big; BK_DET=sv.det; BK_SIGNON=sv.sg; BK_MERGE=sv.mg; BK_SEL=sv.sel;
+  BK_PM=sv.pm; BK_RS=sv.rs; BK_BIG=sv.big; BK_DET=sv.det; BK_SIGNON=sv.sg; BK_MERGE=sv.mg; BK_SEL=sv.sel; BK_MWHAT=sv.mw;
   // 사업별(행사) 결산 — 청년회 통장 밖(카드 등)에서 쓴 사업
   var EV=_bkEvtList(Y).filter(function(e){ return (A.evts||[]).indexOf(e.evtId)>=0 && ED && ED[e.evtId]; });
   if(EV.length&&P('events')){
