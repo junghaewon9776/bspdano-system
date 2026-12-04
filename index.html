@@ -14494,12 +14494,26 @@ function _bkRsGroups(G, byMid){
 // 🗓 월별 정산 (1~12월) — 고른 통장 합계. 달마다 전월 이월 · 입금 · 출금 · 잔액 (통장간 이체·환불 포함 실제 통장 기준)
 var BK_MDET=0;   // 월별 정산 자세히: 0=월 합계만 1=달마다 항목별 2=달마다 세부 내역까지
 // 통장을 여러 개 고르면: 통장마다 표(그 통장 잔액과 바로 맞춰볼 수 있게) → 맨 아래 합계 표
+// 통장별 대분류 결산 — 지금 고른 통장의 그해 대분류(사업)마다 수입 · 지출 · 남은 돈 (통장간 이체·이월 뺌)
+function _bkBigSumHtml(Y,title){
+  var R=_bkYearCalc(Y), gb={}, ti=0, te=0;
+  [["inc",R.inc],["exp",R.exp]].forEach(function(x){ Object.keys(x[1]).forEach(function(b){ if(_bkSkip(b)) return; gb[b]=gb[b]||{inc:0,exp:0}; gb[b][x[0]]+=x[1][b]._t; }); });
+  var BL=Object.keys(gb).sort(function(a,b){ return (gb[b].inc+gb[b].exp)-(gb[a].inc+gb[a].exp); });
+  if(!BL.length) return '';
+  var c='border:1px solid #64748b;padding:5px 9px;font-size:13px', n=c+';text-align:right;white-space:nowrap', hd='border:1px solid #64748b;padding:6px 9px;background:#334155;color:#fff;font-size:13px;text-align:center';
+  var h='<div style="font-weight:900;margin:14px 0 6px;font-size:14.5px">▣ '+Y+'년 대분류 결산'+(title?' — <span style="color:#1d4ed8">'+esc(title)+'</span>':'')+' <span style="font-size:12px;color:#475569;font-weight:600">(단위: 원)</span></div>';
+  h+='<table style="border-collapse:collapse;width:100%"><tr><th style="'+hd+';text-align:left">대분류 (사업)</th><th style="'+hd+'">수 입</th><th style="'+hd+'">지 출</th><th style="'+hd+'">남은 돈 (수입−지출)</th></tr>';
+  BL.forEach(function(b){ var x=gb[b], d=x.inc-x.exp; ti+=x.inc; te+=x.exp;
+    h+='<tr><td style="'+c+';font-weight:700">'+esc(b)+'</td><td style="'+n+';color:#166534">'+(x.inc?fm(x.inc):'-')+'</td><td style="'+n+';color:#b91c1c">'+(x.exp?fm(x.exp):'-')+'</td><td style="'+n+';font-weight:800;color:'+(d<0?'#b91c1c':'#0f172a')+'">'+fm(d)+'</td></tr>'; });
+  h+='<tr style="font-weight:900;background:#e2e8f0"><td style="'+c+';text-align:center">합 계</td><td style="'+n+'">'+fm(ti)+'</td><td style="'+n+'">'+fm(te)+'</td><td style="'+n+'">'+fm(ti-te)+'</td></tr></table>';
+  return h+'<div style="font-size:11.5px;color:#475569;margin-top:4px">통장간 이체·이월은 빼고 셈해요</div>';
+}
 function _bkMonthlyHtml(Y,det){
   if(det==null) det=BK_MDET;
   var A=_bkAccts().filter(function(a){ return !BK_SEL||BK_SEL[a._k]!==false; });
-  if(A.length<=1) return _bkMonthlyOne(Y,det,A.length?A[0].nm:'');
+  if(A.length<=1) return _bkMonthlyOne(Y,det,A.length?A[0].nm:'')+_bkBigSumHtml(Y,A.length?A[0].nm:'');
   var sv=BK_SEL, h='', all=_bkAccts();
-  A.forEach(function(a){ var o={}; all.forEach(function(x){ o[x._k]=(x._k===a._k); }); BK_SEL=o; h+='<div style="page-break-inside:auto;margin-bottom:18px">'+_bkMonthlyOne(Y,det,a.nm)+'</div>'; });
+  A.forEach(function(a){ var o={}; all.forEach(function(x){ o[x._k]=(x._k===a._k); }); BK_SEL=o; h+='<div style="page-break-inside:auto;margin-bottom:18px">'+_bkMonthlyOne(Y,det,a.nm)+_bkBigSumHtml(Y,a.nm)+'</div>'; });
   BK_SEL=sv;
   h+='<div style="page-break-before:always"></div>'+_bkMonthlyOne(Y,0,'합계 ('+A.map(function(a){ return a.nm; }).join(' + ')+')')
     +'<div style="font-size:11.5px;color:#b45309;margin-top:4px;line-height:1.6">※ 합계 표의 잔액은 여러 통장을 더한 금액이라 통장 하나와는 안 맞아요 — 통장과 맞춰 볼 때는 위의 통장별 표를 보세요. 통장끼리 옮긴 돈(통장간 이체)은 입금·출금에 둘 다 들어가요.</div>';
