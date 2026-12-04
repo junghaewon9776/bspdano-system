@@ -14493,8 +14493,19 @@ function _bkRsGroups(G, byMid){
 }
 // 🗓 월별 정산 (1~12월) — 고른 통장 합계. 달마다 전월 이월 · 입금 · 출금 · 잔액 (통장간 이체·환불 포함 실제 통장 기준)
 var BK_MDET=0;   // 월별 정산 자세히: 0=월 합계만 1=달마다 항목별 2=달마다 세부 내역까지
+// 통장을 여러 개 고르면: 통장마다 표(그 통장 잔액과 바로 맞춰볼 수 있게) → 맨 아래 합계 표
 function _bkMonthlyHtml(Y,det){
   if(det==null) det=BK_MDET;
+  var A=_bkAccts().filter(function(a){ return !BK_SEL||BK_SEL[a._k]!==false; });
+  if(A.length<=1) return _bkMonthlyOne(Y,det,A.length?A[0].nm:'');
+  var sv=BK_SEL, h='', all=_bkAccts();
+  A.forEach(function(a){ var o={}; all.forEach(function(x){ o[x._k]=(x._k===a._k); }); BK_SEL=o; h+='<div style="page-break-inside:auto;margin-bottom:18px">'+_bkMonthlyOne(Y,det,a.nm)+'</div>'; });
+  BK_SEL=sv;
+  h+='<div style="page-break-before:always"></div>'+_bkMonthlyOne(Y,0,'합계 ('+A.map(function(a){ return a.nm; }).join(' + ')+')')
+    +'<div style="font-size:11.5px;color:#b45309;margin-top:4px;line-height:1.6">※ 합계 표의 잔액은 여러 통장을 더한 금액이라 통장 하나와는 안 맞아요 — 통장과 맞춰 볼 때는 위의 통장별 표를 보세요. 통장끼리 옮긴 돈(통장간 이체)은 입금·출금에 둘 다 들어가요.</div>';
+  return h;
+}
+function _bkMonthlyOne(Y,det,title){
   var sv=BK_BIG; BK_BIG="";
   var now=today().slice(0,7), rows=[], sIn=0, sOut=0, first=null, last=null;
   for(var m=1;m<=12;m++){
@@ -14506,7 +14517,7 @@ function _bkMonthlyHtml(Y,det){
   }
   BK_BIG=sv;
   var c='border:1px solid #64748b;padding:6px 10px;text-align:right;white-space:nowrap;font-size:13.5px', hd='border:1px solid #64748b;padding:7px 10px;background:#1e293b;color:#fff;font-size:13.5px;text-align:center';
-  var h='<div style="font-weight:900;margin:14px 0 6px;font-size:15px">▣ '+Y+'년 월별 정산 <span style="font-size:12px;color:#475569;font-weight:600">(단위: 원)</span></div>';
+  var h='<div style="font-weight:900;margin:14px 0 6px;font-size:15px">▣ '+Y+'년 월별 정산'+(title?' — <span style="color:#1d4ed8">'+esc(title)+'</span>':'')+' <span style="font-size:12px;color:#475569;font-weight:600">(단위: 원)</span></div>';
   h+='<table style="border-collapse:collapse;width:100%"><tr><th style="'+hd+';width:70px">월</th><th style="'+hd+'">전월 이월</th><th style="'+hd+'">입 금</th><th style="'+hd+'">출 금</th><th style="'+hd+'">잔 액</th></tr>';
   rows.forEach(function(r){
     var dash='<span style="color:#cbd5e1">-</span>';
