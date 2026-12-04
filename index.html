@@ -15308,13 +15308,21 @@ function _bkPlanTable(Y,ED){
   var N=Y+1, arr=function(x){ return Array.isArray(x)?x.filter(Boolean):Object.keys(x||{}).map(function(k){ return x[k]; }).filter(Boolean); };
   var L=_bkEvtAll().filter(function(e){ return +e.yr===N && ED && ED[e.evtId]; }); if(!L.length) return '';
   var sumOf=function(D){ var o={sup:0,self:0,src:{}}; arr(D.Inc).forEach(function(r){ var v=_bkNum(r.am); if(/자부담/.test(r.tp||'')) o.self+=v; else { o.sup+=v; o.src[r.sub||r.card||'지원']=1; } }); if(!o.sup&&!o.self){ arr(D.ExpBG).forEach(function(r){ if(!r.mid){ if(/자부담/.test(r.tp||'')) o.self+=_bkNum(r.planAm); else o.sup+=_bkNum(r.planAm); } }); } return o; };
-  var td='border:1px solid #000;padding:5px 7px', n=td+';text-align:right', H=td+';background:#f1f5f9;text-align:center;font-weight:700', T={sup:0,self:0,prev:0};
-  var h='<div style="font-weight:800;margin:6px 0 2px">□ '+N+'년도 사업계획 총괄</div><div style="text-align:right;font-size:11.5px">(단위:원)</div><table style="border-collapse:collapse;width:100%;font-size:12.5px"><tr><td style="'+H+'">사 업</td><td style="'+H+'">재원</td><td style="'+H+'">지원금</td><td style="'+H+'">자부담</td><td style="'+H+'">총사업비</td><td style="'+H+'">'+Y+'년 총사업비</td><td style="'+H+'">증 감</td><td style="'+H+'">비고</td></tr>';
+  // 행사별 작년·올해 예산(계획) — 지원금 · 자부담 · 합계 나란히 (실제 사용 아님)
+  var td='border:1px solid #000;padding:5px 7px', n=td+';text-align:right', H=td+';background:#f1f5f9;text-align:center;font-weight:700', T={sup:0,self:0,psup:0,pself:0};
+  var h='<div style="font-weight:800;margin:6px 0 2px">□ '+N+'년도 사업계획 총괄 <span style="font-size:12px;font-weight:600;color:#475569">(행사별 예산 — 실제 사용 아님)</span></div><div style="text-align:right;font-size:11.5px">(단위:원)</div><table style="border-collapse:collapse;width:100%;font-size:12.5px">'
+    +'<tr><td style="'+H+'" rowspan="2">사 업</td><td style="'+H+'" rowspan="2">재원</td><td style="'+H+'" colspan="3">'+Y+'년 예산</td><td style="'+H+'" colspan="3">'+N+'년 예산</td><td style="'+H+'" rowspan="2">증 감<div style="font-size:10.5px;font-weight:600">(합계)</div></td><td style="'+H+'" rowspan="2">비고</td></tr>'
+    +'<tr><td style="'+H+'">지원금</td><td style="'+H+'">자부담</td><td style="'+H+'">합계</td><td style="'+H+'">지원금</td><td style="'+H+'">자부담</td><td style="'+H+'">합계</td></tr>';
   L.forEach(function(e){ var o=sumOf(ED[e.evtId]), pv=_bkEvtAll().filter(function(x){ return +x.yr===Y && _bkEvtNm(x)===_bkEvtNm(e) && ED[x.evtId]; })[0], po=pv?sumOf(ED[pv.evtId]):null, tot=o.sup+o.self, pt=po?po.sup+po.self:0, d=tot-pt;
-    T.sup+=o.sup; T.self+=o.self; T.prev+=pt;
-    h+='<tr><td style="'+td+';font-weight:700">'+esc(_evtNm(e))+'</td><td style="'+td+';font-size:11.5px">'+esc(Object.keys(o.src).join(', '))+'</td><td style="'+n+'">'+fm(o.sup)+'</td><td style="'+n+'">'+fm(o.self)+'</td><td style="'+n+';font-weight:800">'+fm(tot)+'</td><td style="'+n+';color:#475569">'+(po?fm(pt):'신규')+'</td><td style="'+n+'">'+(po?(d>0?'▲':d<0?'▼':'')+fm(Math.abs(d)):'')+'</td><td style="'+td+';font-size:11px">'+esc(String(e.note||'').replace(/^[^—]*—\s*/,''))+'</td></tr>'; });
-  h+='<tr style="font-weight:900;background:#f1f5f9"><td style="'+td+';text-align:center" colspan="2">합 계</td><td style="'+n+'">'+fm(T.sup)+'</td><td style="'+n+'">'+fm(T.self)+'</td><td style="'+n+'">'+fm(T.sup+T.self)+'</td><td style="'+n+'">'+fm(T.prev)+'</td><td style="'+td+'" colspan="2"></td></tr></table>';
-  return h+'<div style="font-size:11.5px;color:#475569;margin:4px 0 12px">지원금은 신청 금액이라 승인 결과에 따라 바뀔 수 있어요. 자부담은 청년회 통장에서 나가요(아래 예산안 지출에 포함). 단오제 등 청년회 통장 사업은 아래 예산안에 있어요.</div>';
+    T.sup+=o.sup; T.self+=o.self; if(po){ T.psup+=po.sup; T.pself+=po.self; }
+    var g='color:#475569';
+    h+='<tr><td style="'+td+';font-weight:700">'+esc(_evtNm(e))+'</td><td style="'+td+';font-size:11.5px">'+esc(Object.keys(o.src).join(', '))+'</td>'
+      +(po?'<td style="'+n+';'+g+'">'+fm(po.sup)+'</td><td style="'+n+';'+g+'">'+fm(po.self)+'</td><td style="'+n+';'+g+';font-weight:700">'+fm(pt)+'</td>':'<td style="'+td+';text-align:center;color:#94a3b8" colspan="3">신규</td>')
+      +'<td style="'+n+'">'+fm(o.sup)+'</td><td style="'+n+'">'+fm(o.self)+'</td><td style="'+n+';font-weight:800">'+fm(tot)+'</td>'
+      +'<td style="'+n+';font-weight:700;color:'+(!po?'#94a3b8':d>0?'#1d4ed8':d<0?'#b91c1c':'#475569')+'">'+(po?(d>0?'▲':d<0?'▼':'')+fm(Math.abs(d)):'신규')+'</td><td style="'+td+';font-size:11px">'+esc(String(e.note||'').replace(/^[^—]*—\s*/,''))+'</td></tr>'; });
+  var PT=T.psup+T.pself, CT=T.sup+T.self;
+  h+='<tr style="font-weight:900;background:#f1f5f9"><td style="'+td+';text-align:center" colspan="2">합 계</td><td style="'+n+'">'+fm(T.psup)+'</td><td style="'+n+'">'+fm(T.pself)+'</td><td style="'+n+'">'+fm(PT)+'</td><td style="'+n+'">'+fm(T.sup)+'</td><td style="'+n+'">'+fm(T.self)+'</td><td style="'+n+'">'+fm(CT)+'</td><td style="'+n+'">'+(CT-PT>0?'▲':CT-PT<0?'▼':'')+fm(Math.abs(CT-PT))+'</td><td style="'+td+'"></td></tr></table>';
+  return h+'<div style="font-size:11.5px;color:#475569;margin:4px 0 12px">예산 = 각 행사 세입에 적은 지원금·자부담 계획 (실제 사용 금액은 사업별 결산에서). 올해 지원금은 신청 금액이라 승인 결과에 따라 바뀔 수 있어요. 작년 합계는 같은 사업(신규 제외)만 더해요. 자부담은 청년회 통장에서 나가요(아래 예산안 지출에 포함). 단오제 등 청년회 통장 사업은 아래 예산안에 있어요.</div>';
 }
 // 행사 세입에서 지원금 주는 곳 (자부담 줄 빼고) — 예: 한수원, 영광군
 function _bkSupSrc(D){
