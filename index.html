@@ -15234,13 +15234,33 @@ function _bkEvtView(){
   h+='<span style="flex:1;font-size:12.5px;color:#475569">'+(pv?'전년도 「'+esc(pv.yr+' '+pv.nm)+'」와 항목별 비교':'같은 이름의 전년도 행사가 없어서 비교는 안 나와요')+'</span>';
   h+='<button class="btn btn-s" style="background:#15803d;color:#fff;font-weight:800" onclick="_bkDocXlsx(_bkEvtDoc(),\''+esc((ev.yr||'')+'_'+(ev.nm||''))+'_사업결산\')">📗 엑셀</button><button class="btn btn-s" style="background:#334155;color:#fff;font-weight:800" onclick="_bkDocPrint(_bkEvtDoc(),\'portrait\')">🖨 인쇄</button></div>';
   if(!D||(pv&&!PD)) return h+'<div class="mut" style="padding:20px;text-align:center">📡 행사 자료 불러오는 중...</div></div>';
-  return h+_bkEvtDoc()+'</div>';
+  return h+_bkEvtDoc()+_bkYoyMapUI(ev,D,pv,PD)+'</div>';
 }
 // 행사에 집행(결제일 있는 구매 또는 기타 지출)이 하나라도 있나
 function _bkHasExec(D){
   if(!D) return false;
   var arr=function(x){ return Array.isArray(x)?x.filter(Boolean):Object.keys(x||{}).map(function(k){ return x[k]; }).filter(Boolean); };
   return arr(D.Purs).some(function(r){ return r.dt&&r.payState!=="pre"; })||arr(D.Exps).length>0;
+}
+// 이름 다른 같은 항목 묶음 {올해 항목: 작년 항목} — /evtData/{행사}/YoyMap (키는 글자 깨짐 막으려 인코딩)
+function _bkYoyMap(D){ var M=(D&&D.YoyMap)||{}, o={}; Object.keys(M).forEach(function(k){ if(M[k]) try{ o[decodeURIComponent(k)]=M[k]; }catch(e){} }); return o; }
+function _bkYoyKey(m){ return encodeURIComponent(m).replace(/\./g,'%2E'); }
+async function _bkYoyMapSet(evt,cur,prev){
+  try{ await fbDb.ref('/evtData/'+evt+'/YoyMap/'+_bkYoyKey(cur)).set(prev||null);
+    var D=(BK.evtD||{})[evt]; if(D){ D.YoyMap=D.YoyMap||{}; if(prev) D.YoyMap[_bkYoyKey(cur)]=prev; else delete D.YoyMap[_bkYoyKey(cur)]; }
+    toast(prev?'🔗 「'+cur+'」 = 작년 「'+prev+'」 로 묶었어요':'묶음 풀었어요'); draw();
+  }catch(e){ toast('저장 실패: '+(e.message||e),true); }
+}
+function _bkYoyMapUI(ev,D,pv,PD){
+  if(!ev||!pv||!PD||!D) return '';
+  var A=_bkEvtAgg(D), P=_bkEvtAgg(PD), MP=_bkYoyMap(D), cm={}, pm={};
+  Object.keys(A).forEach(function(t){ Object.keys(A[t].mids).forEach(function(m){ cm[m]=1; }); });
+  Object.keys(P).forEach(function(t){ Object.keys(P[t].mids).forEach(function(m){ pm[m]=1; }); });
+  var curOnly=Object.keys(cm).filter(function(m){ return !pm[m]; }), prevOnly=Object.keys(pm).filter(function(m){ return !cm[m]; });
+  if(!curOnly.length) return '';
+  var h='<details class="noprint" style="margin-top:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px"'+(Object.keys(MP).length?'':' open')+'><summary style="cursor:pointer;font-weight:800;font-size:13.5px">🔗 이름이 다른 같은 항목 묶기 <span style="font-weight:600;font-size:12px;color:#475569">— 예: '+esc(ev.yr)+' 「식비」 = '+esc(pv.yr)+' 「오찬 뷔페」 → 전년도 대비에서 한 줄로 비교</span></summary><table style="margin-top:6px;font-size:13px">';
+  curOnly.forEach(function(m){ h+='<tr><td style="padding:3px 10px 3px 0;font-weight:700">'+esc(ev.yr)+' 「'+esc(m)+'」 =</td><td><select onchange="_bkYoyMapSet(\''+esc(ev.evtId)+'\','+JSON.stringify(m).replace(/"/g,'&quot;')+',this.value)" style="padding:4px 6px;font-weight:700;border:2px solid '+(MP[m]?'#0f766e':'#cbd5e1')+';border-radius:6px"><option value="">(작년에 없음 — 새 항목)</option>'+prevOnly.concat(MP[m]&&prevOnly.indexOf(MP[m])<0?[MP[m]]:[]).map(function(x){ return '<option value="'+esc(x)+'"'+(MP[m]===x?' selected':'')+'>'+esc(pv.yr)+' 「'+esc(x)+'」</option>'; }).join('')+'</select></td></tr>'; });
+  return h+'</table></details>';
 }
 function _bkEvtDoc(){
   var ev=_bkEvtAll().filter(function(e){ return e.evtId===BK_EVT; })[0]; if(!ev) return '';
@@ -15253,6 +15273,10 @@ function _bkEvtDoc(){
     var cxOn=_bkHasExec(D), pxOn=_bkHasExec(PD), NA='<span style="color:#94a3b8;font-weight:600">결산 중</span>';
     var CX=function(v){ return cxOn?fm(v):NA; }, PX=function(v){ return pxOn?fm(v):NA; }, DX=function(v){ return (cxOn&&pxOn)?dd(v):'<span style="color:#94a3b8">-</span>'; };
     var keys={}; [A,P].forEach(function(G){ Object.keys(G).forEach(function(t){ keys[t]=keys[t]||{}; Object.keys(G[t].mids).forEach(function(m){ keys[t][m]=1; }); }); });
+    // 🔗 이름이 다른 같은 항목 묶기 (예: 2026 식비 = 2025 오찬 뷔페) — 올해 항목 줄에 작년 금액을 붙이고, 작년 줄은 따로 안 보임
+    var MP=_bkYoyMap(D), MPv={}; Object.keys(MP).forEach(function(k){ MPv[MP[k]]=1; });
+    var findP=function(pm){ var o={b:0,x:0}; Object.keys(P).forEach(function(t){ var q=P[t].mids[pm]; if(q){ o.b+=q.b; o.x+=q.x; } }); return o; };
+    Object.keys(keys).forEach(function(t){ Object.keys(keys[t]).forEach(function(m){ if(MPv[m]&&!((A[t]||{mids:{}}).mids[m])) delete keys[t][m]; }); if(!Object.keys(keys[t]).length&&!A[t]&&P[t]&&Object.keys(P[t].mids).length) delete keys[t]; });
     // 전년도 대비 한눈에 — 항목 이름이 해마다 달라도 지원금·자부담·합계로 비교 (예산 증감·집행 증감·집행률)
     var gsum=function(G){ var o={sb:0,sx:0,mb:0,mx:0}; Object.keys(G).forEach(function(t){ var self=/자부담/.test(t); o[self?'mb':'sb']+=G[t].b||0; o[self?'mx':'sx']+=G[t].x||0; }); return o; };
     var gc=gsum(A), gp=gsum(P), rt=function(x,b){ return b?Math.round(x/b*1000)/10+'%':'-'; };
@@ -15265,9 +15289,9 @@ function _bkEvtDoc(){
     h+='<div style="font-weight:900;margin:16px 0 4px">□ 전년도 대비 — 항목별 ('+esc(pv.yr)+' → '+esc(ev.yr)+')</div><div style="text-align:right;font-size:11.5px">(단위:원)</div><table style="border-collapse:collapse;width:100%;font-size:12.5px"><tr><td style="'+H+'" rowspan="2">대분류</td><td style="'+H+'" rowspan="2">항목</td><td style="'+H+'" colspan="2">'+esc(pv.yr)+'년</td><td style="'+H+'" colspan="2">'+esc(ev.yr)+'년</td><td style="'+H+'" rowspan="2">집행 증감<div style="font-size:10.5px;font-weight:600">('+esc(ev.yr)+' − '+esc(pv.yr)+')</div></td></tr><tr><td style="'+H+'">예산</td><td style="'+H+'">집행</td><td style="'+H+'">예산</td><td style="'+H+'">집행</td></tr>';
     var T={pb:0,px:0,cb:0,cx:0};
     Object.keys(keys).forEach(function(t){ var ML=Object.keys(keys[t]); if(!ML.length) ML=[''];
-      ML.forEach(function(m,i){ var c=m?((A[t]||{mids:{}}).mids[m]||{b:0,x:0}):(A[t]||{b:0,x:0}), p=m?((P[t]||{mids:{}}).mids[m]||{b:0,x:0}):(P[t]||{b:0,x:0});
+      ML.forEach(function(m,i){ var c=m?((A[t]||{mids:{}}).mids[m]||{b:0,x:0}):(A[t]||{b:0,x:0}), p=m?(MP[m]?findP(MP[m]):((P[t]||{mids:{}}).mids[m]||{b:0,x:0})):(P[t]||{b:0,x:0});
         T.pb+=p.b; T.px+=p.x; T.cb+=c.b; T.cx+=c.x;
-        h+='<tr>'+(i===0?'<td rowspan="'+ML.length+'" style="'+td+';font-weight:700;vertical-align:middle;text-align:center">'+esc(t)+'</td>':'')+'<td style="'+td+'">'+esc(m||'-')+'</td><td style="'+n+';color:#475569">'+fm(p.b)+'</td><td style="'+n+';color:#475569">'+PX(p.x)+'</td><td style="'+n+'">'+fm(c.b)+'</td><td style="'+n+';font-weight:800">'+CX(c.x)+'</td><td style="'+n+'">'+DX(c.x-p.x)+'</td></tr>'; }); });
+        h+='<tr>'+(i===0?'<td rowspan="'+ML.length+'" style="'+td+';font-weight:700;vertical-align:middle;text-align:center">'+esc(t)+'</td>':'')+'<td style="'+td+'">'+esc(m||'-')+(m&&MP[m]?' <span style="font-size:10.5px;color:#64748b">('+esc(pv.yr)+': '+esc(MP[m])+')</span>':'')+'</td><td style="'+n+';color:#475569">'+fm(p.b)+'</td><td style="'+n+';color:#475569">'+PX(p.x)+'</td><td style="'+n+'">'+fm(c.b)+'</td><td style="'+n+';font-weight:800">'+CX(c.x)+'</td><td style="'+n+'">'+DX(c.x-p.x)+'</td></tr>'; }); });
     h+='<tr style="font-weight:900;background:#f1f5f9"><td style="'+td+';text-align:center" colspan="2">합 계</td><td style="'+n+'">'+fm(T.pb)+'</td><td style="'+n+'">'+PX(T.px)+'</td><td style="'+n+'">'+fm(T.cb)+'</td><td style="'+n+'">'+CX(T.cx)+'</td><td style="'+n+'">'+DX(T.cx-T.px)+'</td></tr></table>';
     h+='<div style="font-size:11.5px;color:#475569;margin-top:4px">집행 증감 = 올해 집행 − 작년 집행 (예산은 이미 받은 금액이라 증감 안 셈) · 예산 대비 더 쓰고 덜 쓴 건 위 결산표의 집행률을 보세요.<br>집행은 결제일이 있는 구매·지출만 셈해요.'+((!cxOn||!pxOn)?' · <b>결산 중</b> = 그해 집행(구매·지출)이 아직 안 들어옴 → 넣으면 비교돼요':'')+'</div>';
   }
