@@ -1022,6 +1022,7 @@ function _apiAddEvent(p) {
     active: p.active !== false,
     modules: p.modules || "apply,budget,purchase,act,mem",
     note: p.note || "",
+    grp: p.grp || "",   // 명목(타이틀) — 예: 영광군 활력사업
     shareMems: !!p.shareMems,
     createdAt: now_()
   };

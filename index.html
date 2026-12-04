@@ -489,7 +489,7 @@ label{display:block;font-size:10px;color:#999;margin-bottom:3px}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <!-- firebase-storage 제거: 구글 드라이브 프록시로 대체 -->
 <script src="firebase-config.js"></script>
-<script src="common.js?v=20261123pf"></script>
+<script src="common.js?v=20261204grp"></script>
 <script src="mod-engine.js?v=20261104drag"></script>
 <script src="sec-auth.js?v=20261024sec2"></script>
 <script src="est.js?v=20261103t"></script>
@@ -1676,7 +1676,7 @@ function drawEventBar(){
   var opts = EVENTS.map(function(e){
     var sel = (CUR_EVT && e.evtId===CUR_EVT.evtId) ? " selected" : "";
     var dim = e.active===false ? " (비활성)" : "";
-    return '<option value="'+esc(e.evtId)+'"'+sel+'>'+esc(e.nm)+' '+esc(e.yr||"")+dim+'</option>';
+    return '<option value="'+esc(e.evtId)+'"'+sel+'>'+esc(_evtNm(e))+' '+esc(e.yr||"")+dim+'</option>';
   }).join("");
   // 현재 권한 뱃지
   var role = (CUR_EVT && CUR_EVT.role) || "viewer";
@@ -15199,7 +15199,10 @@ async function _bkEvtLoadAll(ids){ var out={}; for(var i=0;i<ids.length;i++){ tr
 // ── 🎪 사업별(행사) 결산 화면 — 행사 하나 골라 세입·세출 + 같은 이름 전년도 행사와 항목별 비교 ──
 var BK_EVT="";
 function _bkEvtAll(){ return (typeof EVENTS!=="undefined"&&EVENTS||[]).filter(function(e){ return e&&e.evtId&&!/청년회/.test(e.nm||""); }).sort(function(a,b){ return String(b.yr||"").localeCompare(String(a.yr||"")) || String(a.nm).localeCompare(String(b.nm)); }); }
-function _bkEvtNm(e){ return String((e&&e.nm)||"").replace(/\s|20\d\d|법성면|법성포/g,""); }
+// 행사 이름 표시: 명목(타이틀)이 있으면 「명목 — 사업명」
+function _evtNm(e){ return e?((e.grp?e.grp+" — ":"")+(e.nm||e.evtId||"")):""; }
+// 전년 비교용 이름: 명목이 있으면 명목끼리 (활력사업 2026 장수사진 ↔ 2027 미정)
+function _bkEvtNm(e){ return String((e&&(e.grp||e.nm))||"").replace(/\s|20\d\d|법성면|법성포/g,""); }
 function _bkEvtPrev(e){ var y=+e.yr-1; return _bkEvtAll().filter(function(x){ return +x.yr===y && _bkEvtNm(x)===_bkEvtNm(e); })[0]; }
 function _bkEvtGet(id){ if(!BK.evtD) BK.evtD={}; if(BK.evtD[id]!==undefined) return BK.evtD[id]; BK.evtD[id]=null;
   fbDb.ref('/evtData/'+id).once('value').then(function(s){ BK.evtD[id]=s.val()||{}; if(typeof CTAB!=="undefined"&&CTAB==="bank"&&BK_SV==="evt") draw(); }); return null; }
@@ -15269,7 +15272,7 @@ function _bkAgmView(){
   var EV=_bkEvtList(Y), sel=A.evts||[];   // 사업별 결산은 각 행사 결산서에서 — 총회 자료엔 필요할 때만 체크
   h+='<div style="margin-top:10px;font-size:13.5px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px"><b>🎪 사업별(행사) 결산에 넣을 행사</b> <span style="font-size:12px;color:#64748b">행사별 세입·세출(카드 구매)로 관리한 사업 — 청년회 통장 밖에서 쓴 돈</span><div style="margin-top:4px">'+(EV.length?(function(){ var bigs=Object.keys(_bkCats()).filter(function(b){ return !_bkSkip(b); }).sort(), lk=A.link||{};
       return '<table style="border-collapse:collapse;margin-top:4px;font-size:13px">'+EV.map(function(e){ var cur=(lk[e.evtId]!=null)?lk[e.evtId]:_bkEvtGuessBig(e,bigs);
-        return '<tr><td style="padding:3px 10px 3px 0"><label style="cursor:pointer;font-weight:700"><input type="checkbox" class="agEvt" value="'+esc(e.evtId)+'" '+(sel.indexOf(e.evtId)>=0?'checked':'')+'> '+esc(e.nm||e.evtId)+'</label></td><td style="padding:3px 0">↔ 청년회 통장 대분류 <select class="agLink" data-e="'+esc(e.evtId)+'" style="padding:4px"><option value="">— 없음 —</option>'+bigs.map(function(b){ return '<option'+(b===cur?' selected':'')+'>'+esc(b)+'</option>'; }).join('')+'</select></td></tr>'; }).join('')+'</table>'; })():'<span style="color:#94a3b8">'+Y+'년 행사가 없어요 — 방역처럼 따로 쓰는 사업은 행사로 만들어 세입·세출로 넣어 주세요</span>')+'</div></div>';
+        return '<tr><td style="padding:3px 10px 3px 0"><label style="cursor:pointer;font-weight:700"><input type="checkbox" class="agEvt" value="'+esc(e.evtId)+'" '+(sel.indexOf(e.evtId)>=0?'checked':'')+'> '+esc(_evtNm(e))+'</label></td><td style="padding:3px 0">↔ 청년회 통장 대분류 <select class="agLink" data-e="'+esc(e.evtId)+'" style="padding:4px"><option value="">— 없음 —</option>'+bigs.map(function(b){ return '<option'+(b===cur?' selected':'')+'>'+esc(b)+'</option>'; }).join('')+'</select></td></tr>'; }).join('')+'</table>'; })():'<span style="color:#94a3b8">'+Y+'년 행사가 없어요 — 방역처럼 따로 쓰는 사업은 행사로 만들어 세입·세출로 넣어 주세요</span>')+'</div></div>';
   var bud=(BK.bud||{})[Y+1];
   h+='<div style="margin-top:10px;font-size:13px;background:'+(bud&&(Object.keys(bud.inc||{}).length||Object.keys(bud.exp||{}).length)?'#f0fdf4;border:1px solid #86efac':'#fff7ed;border:1px solid #fdba74')+';border-radius:8px;padding:8px 10px">'+(bud&&(Object.keys(bud.inc||{}).length||Object.keys(bud.exp||{}).length)?'✓ '+(Y+1)+'년도 예산안이 저장돼 있어요 — 제2호 의안에 들어가요':'⚠ '+(Y+1)+'년도 예산안을 아직 저장 안 했어요 — <a href="javascript:void 0" onclick="BK_SV=\'budget\';draw()">📋 예산안</a>에서 저장하면 제2호 의안에 들어가요')+'</div>';
   h+='<div style="font-size:12.5px;color:#475569;margin-top:8px;line-height:1.7">뽑히는 순서: 표지 → 회의 순서·안건 → 제1호 '+Y+'년 결산(위 📑에서 고른 보고서들 — 기본: 🗓 월별 정산 + 🏛 정산서 + ⚖ 사업별) → 제2호 사업계획·예산안 → 제3호 임원 → 제4호 기타 → 회의록 양식 → 참석자 서명부(회비 회원 '+_fbMemList().filter(function(m){ return !(m.endYm&&m.endYm<_ymNow()); }).length+'명). 결산은 위에서 고른 통장 기준이에요.</div>';
@@ -15300,7 +15303,7 @@ function _bkPlanTable(Y,ED){
   var h='<div style="font-weight:800;margin:6px 0 2px">□ '+N+'년도 사업계획 총괄</div><div style="text-align:right;font-size:11.5px">(단위:원)</div><table style="border-collapse:collapse;width:100%;font-size:12.5px"><tr><td style="'+H+'">사 업</td><td style="'+H+'">재원</td><td style="'+H+'">지원금</td><td style="'+H+'">자부담</td><td style="'+H+'">총사업비</td><td style="'+H+'">'+Y+'년 총사업비</td><td style="'+H+'">증 감</td><td style="'+H+'">비고</td></tr>';
   L.forEach(function(e){ var o=sumOf(ED[e.evtId]), pv=_bkEvtAll().filter(function(x){ return +x.yr===Y && _bkEvtNm(x)===_bkEvtNm(e) && ED[x.evtId]; })[0], po=pv?sumOf(ED[pv.evtId]):null, tot=o.sup+o.self, pt=po?po.sup+po.self:0, d=tot-pt;
     T.sup+=o.sup; T.self+=o.self; T.prev+=pt;
-    h+='<tr><td style="'+td+';font-weight:700">'+esc(e.nm)+'</td><td style="'+td+';font-size:11.5px">'+esc(Object.keys(o.src).join(', '))+'</td><td style="'+n+'">'+fm(o.sup)+'</td><td style="'+n+'">'+fm(o.self)+'</td><td style="'+n+';font-weight:800">'+fm(tot)+'</td><td style="'+n+';color:#475569">'+(po?fm(pt):'신규')+'</td><td style="'+n+'">'+(po?(d>0?'▲':d<0?'▼':'')+fm(Math.abs(d)):'')+'</td><td style="'+td+';font-size:11px">'+esc(String(e.note||'').replace(/^[^—]*—\s*/,''))+'</td></tr>'; });
+    h+='<tr><td style="'+td+';font-weight:700">'+esc(_evtNm(e))+'</td><td style="'+td+';font-size:11.5px">'+esc(Object.keys(o.src).join(', '))+'</td><td style="'+n+'">'+fm(o.sup)+'</td><td style="'+n+'">'+fm(o.self)+'</td><td style="'+n+';font-weight:800">'+fm(tot)+'</td><td style="'+n+';color:#475569">'+(po?fm(pt):'신규')+'</td><td style="'+n+'">'+(po?(d>0?'▲':d<0?'▼':'')+fm(Math.abs(d)):'')+'</td><td style="'+td+';font-size:11px">'+esc(String(e.note||'').replace(/^[^—]*—\s*/,''))+'</td></tr>'; });
   h+='<tr style="font-weight:900;background:#f1f5f9"><td style="'+td+';text-align:center" colspan="2">합 계</td><td style="'+n+'">'+fm(T.sup)+'</td><td style="'+n+'">'+fm(T.self)+'</td><td style="'+n+'">'+fm(T.sup+T.self)+'</td><td style="'+n+'">'+fm(T.prev)+'</td><td style="'+td+'" colspan="2"></td></tr></table>';
   return h+'<div style="font-size:11.5px;color:#475569;margin:4px 0 12px">지원금은 신청 금액이라 승인 결과에 따라 바뀔 수 있어요. 자부담은 청년회 통장에서 나가요(아래 예산안 지출에 포함). 단오제 등 청년회 통장 사업은 아래 예산안에 있어요.</div>';
 }
@@ -15345,13 +15348,13 @@ function _bkAgmDoc(Y,A,ED){
       +'<div style="font-size:13px;line-height:1.7;border:1.5px solid #b45309;background:#fff7ed;padding:8px 10px;margin-bottom:10px">※ 제1호 결산(정산서)은 <b>청년회 통장</b> 기준이라, 한수원·면 지원금으로 쓴 돈은 들어가지 않아요. 이 표는 사업 전체 규모를 보여주는 <b>참고 자료</b>예요 — <b>청년회 결산 금액과 더하면 안 돼요.</b> 청년회가 낸 자부담과 청년회로 귀속된 돈은 이미 청년회 결산에 들어가 있어요.</div>'
       +'<table style="border-collapse:collapse;width:100%;font-size:13px"><tr><td style="'+HH+'" rowspan="2">사 업</td><td style="'+HH+'" colspan="3">사업 전체 집행</td><td style="'+HH+'" colspan="3">청년회 결산에 들어간 금액</td></tr><tr><td style="'+HH+'">지원금으로</td><td style="'+HH+'">자부담으로</td><td style="'+HH+'">합 계</td><td style="'+HH+'">연결 대분류</td><td style="'+HH+'">수입</td><td style="'+HH+'">지출</td></tr>'
       +S.map(function(x){ var ext=x.r.xt-x.r.selfX, bg=lk[x.e.evtId]!=null?lk[x.e.evtId]:"", bi=bg?((RY.inc[bg]||{})._t||0):0, bo=bg?((RY.exp[bg]||{})._t||0):0; t.ext+=ext; t.self+=x.r.selfX; t.xt+=x.r.xt;
-        return '<tr><td style="'+tdd+';font-weight:700">'+esc(x.e.nm||x.e.evtId)+'</td><td style="'+nn+'">'+fm(ext)+'</td><td style="'+nn+'">'+fm(x.r.selfX)+'</td><td style="'+nn+';font-weight:800">'+fm(x.r.xt)+'</td><td style="'+tdd+';font-size:12px">'+esc(bg||'-')+'</td><td style="'+nn+'">'+(bg?fm(bi)+_bkMidLines((RY.inc[bg]||{}).mids):'-')+'</td><td style="'+nn+'">'+(bg?fm(bo)+_bkMidLines((RY.exp[bg]||{}).mids):'-')+'</td></tr>'; }).join('')
+        return '<tr><td style="'+tdd+';font-weight:700">'+esc(_evtNm(x.e))+'</td><td style="'+nn+'">'+fm(ext)+'</td><td style="'+nn+'">'+fm(x.r.selfX)+'</td><td style="'+nn+';font-weight:800">'+fm(x.r.xt)+'</td><td style="'+tdd+';font-size:12px">'+esc(bg||'-')+'</td><td style="'+nn+'">'+(bg?fm(bi)+_bkMidLines((RY.inc[bg]||{}).mids):'-')+'</td><td style="'+nn+'">'+(bg?fm(bo)+_bkMidLines((RY.exp[bg]||{}).mids):'-')+'</td></tr>'; }).join('')
       +'<tr style="font-weight:900;background:#f1f5f9"><td style="'+tdd+';text-align:center">합 계</td><td style="'+nn+'">'+fm(t.ext)+'</td><td style="'+nn+'">'+fm(t.self)+'</td><td style="'+nn+'">'+fm(t.xt)+'</td><td style="'+tdd+'" colspan="3"></td></tr></table>'
       +'<div style="font-size:12px;color:#475569;margin-top:6px;line-height:1.6">· 지원금으로 = 행사 집행 중 한수원·면 지원금(카드)으로 쓴 돈 · 자부담으로 = 청년회 통장에서 낸 돈<br>· 청년회 결산에 들어간 금액 = 그 사업과 짝인 청년회 통장 대분류의 '+Y+'년 수입(귀속·후원 등)·지출(자부담 등)</div></div>';
     if(A.all){ var _se=BK.evtD, _sv=BK_EVT; BK.evtD=Object.assign({},BK.evtD||{},ED);
-      S.forEach(function(x){ BK_EVT=x.e.evtId; h+='<div class="pg">'+sec('사업별 결산 — '+esc(x.e.nm||x.e.evtId))+_bkEvtDoc()+'</div>'; });
+      S.forEach(function(x){ BK_EVT=x.e.evtId; h+='<div class="pg">'+sec('사업별 결산 — '+esc(_evtNm(x.e)))+_bkEvtDoc()+'</div>'; });
       BK.evtD=_se; BK_EVT=_sv; S=[]; }
-    S.forEach(function(x){ h+='<div class="pg">'+sec('참고 : 사업별 결산 — '+esc(x.e.nm||x.e.evtId))+x.r.html+'</div>'; });
+    S.forEach(function(x){ h+='<div class="pg">'+sec('참고 : 사업별 결산 — '+esc(_evtNm(x.e)))+x.r.html+'</div>'; });
   }
   // 제2호 사업계획·예산안
   if(P('plan')) h+='<div class="pg">'+sec('제2호 의안 : '+N+'년도 사업계획 및 예산(안) 승인의 건')+'<div style="font-size:14px;line-height:1.9;margin-bottom:14px;white-space:pre-line">'+esc(A.plan||"")+'</div>'+_bkPlanTable(Y,ED)+_bkBudgetDoc(Y)+'</div>';
@@ -23117,7 +23120,8 @@ function popEvtEdit(evtId){
   var h='<div class="pop-head"><h3>'+(isNew?"➕ 새 행사 추가":"✏️ 행사 수정 — "+esc(e.evtId))+'</h3></div>'
     +'<div style="padding:14px">'
     +'  <div class="fr"><label>행사 ID (영문 대문자·숫자)</label><input id="evEvtId" value="'+esc(e.evtId)+'" '+(isNew?"":"disabled")+' placeholder="예: SJ2026" style="font-family:monospace;text-transform:uppercase"></div>'
-    +'  <div class="fr"><label>이름</label><input id="evNm" value="'+esc(e.nm)+'" placeholder="예: 숲쟁이공연대회"></div>'
+    +'  <div class="fr"><label>명목 (타이틀)</label><input id="evGrp" value="'+esc(e.grp||"")+'" placeholder="예: 영광군 활력사업 — 없으면 비워두기"></div>'
+    +'  <div class="fr"><label>이름 (사업명)</label><input id="evNm" value="'+esc(e.nm)+'" placeholder="예: 숲쟁이공연대회 / 장수사진 / 미정"></div>'
     +'  <div class="fr"><label>연도</label><input id="evYr" value="'+esc(e.yr)+'" placeholder="2026"></div>'
     +'  <div class="fr" style="align-items:flex-start"><label style="padding-top:4px">사용 모듈</label><div style="flex:1"><div id="evmBox" style="padding:12px;background:#f8fafc;border-radius:8px;border:1px solid #e5e7eb">'+modSection+'</div><div style="margin-top:6px;display:flex;align-items:center;gap:6px"><button type="button" onclick="_evtModAll(true)" style="padding:5px 12px;border:1px solid #16a34a;color:#16a34a;background:#fff;border-radius:6px;font-size:12px;cursor:pointer;font-weight:600">✓ 전체선택</button><button type="button" onclick="_evtModAll(false)" style="padding:5px 12px;border:1px solid #64748b;color:#64748b;background:#fff;border-radius:6px;font-size:12px;cursor:pointer;font-weight:600">해제</button> <span id="evmStat" style="font-size:12px;color:#64748b;margin-left:4px;font-weight:600"></span></div></div></div>'
     +'  <div class="fr"><label>활성</label><label><input type="checkbox" id="evAct" '+(e.active!==false?"checked":"")+'> 이 행사 사용 중</label></div>'
@@ -23159,6 +23163,7 @@ async function doEvtSave(isNew, origId){
   var active = document.getElementById("evAct").checked;
   var shareMems = !!(document.getElementById("evShareMems")||{}).checked;
   var note = (document.getElementById("evNote").value||"").trim();
+  var grp = ((document.getElementById("evGrp")||{}).value||"").trim();
   var mods = [];
   ALL_MODS.forEach(function(k){ var el=document.getElementById("evm_"+k); if(el && el.checked) mods.push(k); });
   if(isNew){
@@ -23167,8 +23172,8 @@ async function doEvtSave(isNew, origId){
   }
   showLoading("저장 중...");
   var r = isNew
-    ? await api("addEvent", {evtId:evtId, nm:nm, yr:yr, active:active, modules:mods.join(","), note:note, shareMems:shareMems})
-    : await api("updateEvent", {evtId:origId, nm:nm, yr:yr, active:active, modules:mods.join(","), note:note, shareMems:shareMems});
+    ? await api("addEvent", {evtId:evtId, nm:nm, yr:yr, active:active, modules:mods.join(","), note:note, grp:grp, shareMems:shareMems})
+    : await api("updateEvent", {evtId:origId, nm:nm, yr:yr, active:active, modules:mods.join(","), note:note, grp:grp, shareMems:shareMems});
   hideLoading();
   if(!r||!r.ok) return toast((r&&r.err)||"저장 실패",true);
   closePopup();
@@ -23276,7 +23281,7 @@ function popEvtAcctCreate(){
   var evs = (EVTMGR.events||[]).slice();
   if (!evs.length){ toast("등록된 행사가 없습니다",true); return; }
   var evOpts = evs.map(function(e){
-    return '<option value="'+esc(e.evtId)+'">'+esc(e.nm||e.evtId)+(e.yr?' ('+esc(e.yr)+')':'')+'</option>';
+    return '<option value="'+esc(e.evtId)+'">'+esc(_evtNm(e))+(e.yr?' ('+esc(e.yr)+')':'')+'</option>';
   }).join("");
   // 슈퍼관리자: 모든 전역 역할 선택 가능. subAdm: admin/super/subAdm 은 생성 불가 (서버에서도 차단).
   var globalRoleHtml = isSuper
