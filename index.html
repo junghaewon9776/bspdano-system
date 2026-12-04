@@ -15064,8 +15064,10 @@ function _bkAgmLoad(y){ if(!BK.agm) BK.agm={}; if(BK.agm[y]!==undefined) return;
 // 예산 줄: 앞앞해·앞해 결산 + 저장된 예산 (통장간 이체·이월은 예산 항목 아님)
 function _bkBudRows(Y){
   var P0=_bkYearCalc(Y-1), P1=_bkYearCalc(Y), B=(BK.bud||{})[Y+1]||{}, out={};
-  ["inc","exp"].forEach(function(k){ var ks={}; [P0[k],P1[k],B[k]||{}].forEach(function(G){ Object.keys(G).forEach(function(b){ if(!_bkSkip(b)) ks[b]=1; }); });
-    out[k]=Object.keys(ks).map(function(b){ var bb=(B[k]||{})[b]||{}; return {b:b, y0:(P0[k][b]||{})._t||0, y1:(P1[k][b]||{})._t||0, amt:(bb.amt==null?null:Number(bb.amt)), memo:bb.memo||""}; })
+  var SAN=function(x){ return String(x).replace(/[.#$\[\]\/]/g,"_"); };   // 저장 이름은 / . # $ [ ] 가 _ 로 바뀌어 있음 → 같은 항목으로 맞춤
+  ["inc","exp"].forEach(function(k){ var ks={}; [P0[k],P1[k]].forEach(function(G){ Object.keys(G).forEach(function(b){ if(!_bkSkip(b)) ks[b]=1; }); });
+    Object.keys(B[k]||{}).forEach(function(sb){ if(!Object.keys(ks).some(function(b){ return SAN(b)===sb; })&&!_bkSkip(sb)) ks[sb]=1; });
+    out[k]=Object.keys(ks).map(function(b){ var bb=(B[k]||{})[b]||(B[k]||{})[SAN(b)]||{}; return {b:b, y0:(P0[k][b]||{})._t||0, y1:(P1[k][b]||{})._t||0, amt:(bb.amt==null?null:Number(bb.amt)), memo:bb.memo||""}; })
       .sort(function(a,b){ return (b.y1+b.y0)-(a.y1+a.y0); }); });
   var open=0; P1.accts.forEach(function(a){ open+=P1.per[a._k].close; });
   out.carry=(B.carry==null?open:Number(B.carry)); out.carryCalc=open; out.P1=P1; return out;
