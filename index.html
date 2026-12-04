@@ -15224,8 +15224,11 @@ function _bkAgmView(){
   h+='<div style="margin-top:10px;font-size:13.5px;background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:8px 10px"><b>🏦 결산에 넣을 통장</b> <span style="font-size:12px;color:#475569">여러 개 고르면 월별 정산은 통장별 표 + 합계 표로 나와요</span><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px">'
     +ACs.map(function(a){ return '<label style="cursor:pointer;font-weight:700;font-size:13.5px"><input type="checkbox" class="agAcc" value="'+esc(a._k)+'" '+(ACsel.indexOf(a._k)>=0?'checked':'')+'> '+esc(a.nm)+'</label>'; }).join('')+'</div></div>';
   h+='<div style="margin-top:10px;font-size:13.5px;background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:8px 10px"><b>📑 제1호 결산에 넣을 보고서</b> <span style="font-size:12px;color:#475569">총회에서 무엇을 달라고 할지 모르니 필요한 것만 골라 담아요 (위에서부터 이 순서로 들어가요)</span>'
-    +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px;margin-top:6px">'+BK_RS_LIST.map(function(o){ return '<label style="cursor:pointer;font-weight:700;font-size:13px"><input type="checkbox" class="agRs" value="'+o[0]+'" '+(RSsel.indexOf(o[0])>=0?'checked':'')+'> '+o[1]+'</label>'; }).join('')+'</div>'
+    +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px;margin-top:6px">'+BK_RS_LIST.map(function(o){ return '<span style="display:flex;gap:4px;align-items:center"><label style="cursor:pointer;font-weight:700;font-size:13px;flex:1"><input type="checkbox" class="agRs" value="'+o[0]+'" '+(RSsel.indexOf(o[0])>=0?'checked':'')+'> '+o[1]+'</label><button type="button" title="이 보고서만 바로 뽑기" onclick="_bkAgmSave('+Y+',{only:\''+o[0]+'\'})" style="border:none;background:#1d4ed8;color:#fff;border-radius:6px;padding:2px 7px;font-size:12px;font-weight:800;cursor:pointer">🖨</button></span>'; }).join('')+'</div>'
     +'<div style="margin-top:6px;font-size:13px;font-weight:700">🗓 월별 정산 자세히 <select id="agMdet" style="padding:3px 6px;font-weight:700">'+[[0,"월 합계만"],[1,"달마다 항목별"],[2,"달마다 세부 내역까지"]].map(function(o){ return '<option value="'+o[0]+'"'+((+(A.mdet||0))===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div></div>';
+  h+='<div style="margin-top:10px;font-size:13.5px;background:#fff7ed;border:1px solid #fdba74;border-radius:8px;padding:8px 10px"><b>🧾 일부만 뽑기</b> <span style="font-size:12px;color:#475569">총회에서 달라는 것만 따로 뽑을 때 — 체크한 부분만 나와요</span><div style="display:flex;gap:4px 14px;flex-wrap:wrap;margin-top:6px">'
+    +[["cover","표지 · 회의 순서 · 안건"],["settle","제1호 결산 (📑에서 고른 보고서)"],["events","행사별 결산"],["plan","제2호 사업계획 · 예산"],["officers","제3·4호 임원 · 기타"],["minutes","회의록"],["sign","참석자 서명부"]].map(function(o){ return '<label style="cursor:pointer;font-weight:700;font-size:13px"><input type="checkbox" class="agPart" value="'+o[0]+'" '+(o[0]==="settle"?'checked':'')+'> '+o[1]+'</label>'; }).join('')
+    +'</div><button class="btn btn-s" style="margin-top:6px;background:#c2410c;color:#fff;font-weight:900" onclick="_bkAgmSave('+Y+',3)">🖨 고른 부분만 뽑기</button></div>';
   var EV=_bkEvtList(Y), sel=A.evts||[];   // 사업별 결산은 각 행사 결산서에서 — 총회 자료엔 필요할 때만 체크
   h+='<div style="margin-top:10px;font-size:13.5px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px"><b>🎪 사업별(행사) 결산에 넣을 행사</b> <span style="font-size:12px;color:#64748b">행사별 세입·세출(카드 구매)로 관리한 사업 — 청년회 통장 밖에서 쓴 돈</span><div style="margin-top:4px">'+(EV.length?(function(){ var bigs=Object.keys(_bkCats()).filter(function(b){ return !_bkSkip(b); }).sort(), lk=A.link||{};
       return '<table style="border-collapse:collapse;margin-top:4px;font-size:13px">'+EV.map(function(e){ var cur=(lk[e.evtId]!=null)?lk[e.evtId]:_bkEvtGuessBig(e,bigs);
@@ -15243,7 +15246,9 @@ function _bkAgmSave(Y,print){
   document.querySelectorAll(".agLink").forEach(function(e){ o.link[e.getAttribute("data-e")]=e.value; });
   fbDb.ref('/main/BankAGM/'+Y).set(o).then(async function(){ toast("💾 총회 자료 저장"); if(!print) return;
     var all=(print===2), ids=(o.evts||[]).slice(); _bkEvtAll().forEach(function(e){ if((+e.yr===Y+1||+e.yr===Y||(all&&+e.yr===Y-1))&&ids.indexOf(e.evtId)<0) ids.push(e.evtId); });
-    showLoading("행사 자료 불러오는 중..."); var ED=await _bkEvtLoadAll(ids); hideLoading(); var o2=all?Object.assign({},o,{evts:_bkEvtList(Y).map(function(e){ return e.evtId; }),all:1}):o; _bkDocPrint(_bkAgmDoc(Y,o2,ED),'portrait'); });
+    showLoading("행사 자료 불러오는 중..."); var ED=await _bkEvtLoadAll(ids); hideLoading(); var o2=all?Object.assign({},o,{evts:_bkEvtList(Y).map(function(e){ return e.evtId; }),all:1}):o;
+    if(print===3){ var _pt=[].slice.call(document.querySelectorAll(".agPart")).filter(function(c){ return c.checked; }).map(function(c){ return c.value; }); if(!_pt.length){ toast("뽑을 부분을 하나 이상 체크하세요",true); return; } o2=Object.assign({},o,{parts:_pt}); }
+    else if(print&&typeof print==="object"&&print.only){ o2=Object.assign({},o,{parts:["settle"], rs:[print.only]}); } _bkDocPrint(_bkAgmDoc(Y,o2,ED),'portrait'); });
 }
 // 내년 사업계획 총괄표 — 내년 행사들의 세입(지원금·자부담) 계획 + 올해 같은 사업과 비교
 function _bkPlanTable(Y,ED){
@@ -15264,12 +15269,12 @@ function _bkAgmDoc(Y,A,ED){
   var nl=function(t){ return esc(t||"").split("\n").filter(function(x){ return x.trim(); }); };
   var td='border:1px solid #000;padding:6px 8px', H=td+';background:#f1f5f9;text-align:center;font-weight:700';
   var sec=function(t){ return '<div style="font-size:18px;font-weight:900;border-bottom:2px solid #000;padding-bottom:4px;margin:0 0 12px">'+t+'</div>'; };
-  var h='';
+  var h='', P=function(k){ return !A.parts||!A.parts.length||A.parts.indexOf(k)>=0; };   // 고른 부분만 뽑기
   // 표지
-  h+='<div class="pg" style="height:250mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"><div style="font-size:20px;font-weight:700;margin-bottom:18px">'+esc(org)+'</div><div style="font-size:40px;font-weight:900;letter-spacing:4px">'+N+'년 정기총회</div><div style="font-size:16px;margin-top:40px;line-height:2">'+(A.date?'일시 : '+esc(A.date)+'<br>':'')+(A.place?'장소 : '+esc(A.place):'')+'</div></div>';
+  if(P('cover')) h+='<div class="pg" style="height:250mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"><div style="font-size:20px;font-weight:700;margin-bottom:18px">'+esc(org)+'</div><div style="font-size:40px;font-weight:900;letter-spacing:4px">'+N+'년 정기총회</div><div style="font-size:16px;margin-top:40px;line-height:2">'+(A.date?'일시 : '+esc(A.date)+'<br>':'')+(A.place?'장소 : '+esc(A.place):'')+'</div></div>';
   // 순서·안건
-  h+='<div class="pg">'+sec('회의 순서')+'<ol style="font-size:15px;line-height:2.1"><li>개회 선언</li><li>국민의례</li><li>회장 인사</li><li>성원 보고</li><li>안건 심의</li><li>기타 토의</li><li>폐회</li></ol>';
-  h+='<div style="margin-top:20px">'+sec('부의 안건')+'<ol style="font-size:15px;line-height:2.1;list-style:none;padding-left:0">'+nl(A.agenda).map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ol></div></div>';
+  if(P('cover')) h+='<div class="pg">'+sec('회의 순서')+'<ol style="font-size:15px;line-height:2.1"><li>개회 선언</li><li>국민의례</li><li>회장 인사</li><li>성원 보고</li><li>안건 심의</li><li>기타 토의</li><li>폐회</li></ol>';
+  if(P('cover')) h+='<div style="margin-top:20px">'+sec('부의 안건')+'<ol style="font-size:15px;line-height:2.1;list-style:none;padding-left:0">'+nl(A.agenda).map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ol></div></div>';
   // 제1호 결산
   // 제1호 결산에 넣을 보고서 — 총회 자료 화면에서 고른 것 (기본: 정산서 · 월별 정산 · 사업별)
   var RS=(A.rs&&A.rs.length)?A.rs:["gov","monthly","pnl"], first=true;
@@ -15278,7 +15283,7 @@ function _bkAgmDoc(Y,A,ED){
   if(A.accts&&A.accts.length){ var _so={}; _bkAccts().forEach(function(a){ _so[a._k]=A.accts.indexOf(a._k)>=0; }); BK_SEL=_so; }
   var accNm=esc(_bkAccts().filter(function(a){ return !BK_SEL||BK_SEL[a._k]!==false; }).map(function(a){ return a.nm; }).join(', '));
   BK_RS_LIST.forEach(function(o){
-    var k=o[0]; if(RS.indexOf(k)<0) return;
+    var k=o[0]; if(RS.indexOf(k)<0||!P('settle')) return;
     var body;
     if(k==="monthly") body=_bkMonthlyHtml(+Y, A.mdet==null?0:+A.mdet);
     else {
@@ -15286,13 +15291,13 @@ function _bkAgmDoc(Y,A,ED){
       if(k!=="gov") body=body.replace(/<div style="text-align:center;font-size:22px[^>]*>[^<]*<\/div>/,'').replace(/<div style="display:flex;justify-content:flex-end;margin:0 0 14px">[\s\S]*?<\/table><\/div>/,'');
     }
     var nm=o[1].replace(/^\S+\s/,'');
-    h+='<div class="pg">'+sec(first?'제1호 의안 : '+Y+'년도 사업실적 및 결산 승인의 건':'제1호 의안 (붙임) : '+Y+'년도 '+nm)+(first?'<div style="font-size:12.5px;color:#334155;margin:-6px 0 8px">청년회 통장('+accNm+') 기준 결산 — '+esc(nm)+'</div>':'')+body+'</div>';
+    h+='<div class="pg">'+sec(first?(k==="gov"?'제1호 의안 : '+Y+'년도 사업실적 및 결산 승인의 건':'제1호 의안 : '+Y+'년도 결산 — '+nm):'제1호 의안 (붙임) : '+Y+'년도 '+nm)+(first?'<div style="font-size:12.5px;color:#334155;margin:-6px 0 8px">청년회 통장('+accNm+') 기준 결산 — '+esc(nm)+'</div>':'')+body+'</div>';
     first=false;
   });
   BK_PM=sv.pm; BK_RS=sv.rs; BK_BIG=sv.big; BK_DET=sv.det; BK_SIGNON=sv.sg; BK_MERGE=sv.mg; BK_SEL=sv.sel;
   // 사업별(행사) 결산 — 청년회 통장 밖(카드 등)에서 쓴 사업
   var EV=_bkEvtList(Y).filter(function(e){ return (A.evts||[]).indexOf(e.evtId)>=0 && ED && ED[e.evtId]; });
-  if(EV.length){
+  if(EV.length&&P('events')){
     var S=EV.map(function(e){ return {e:e, r:_bkEvtSettle(e, ED[e.evtId])}; }), tdd='border:1px solid #000;padding:5px 7px', nn=tdd+';text-align:right', HH=tdd+';background:#f1f5f9;text-align:center;font-weight:700';
     var RY=_bkYearCalc(Y), lk=A.link||{}, t={ext:0,self:0,xt:0};
     h+='<div class="pg">'+sec('참고 : '+Y+'년도 사업별 전체 규모 (지원금 포함)')
@@ -15308,20 +15313,22 @@ function _bkAgmDoc(Y,A,ED){
     S.forEach(function(x){ h+='<div class="pg">'+sec('참고 : 사업별 결산 — '+esc(x.e.nm||x.e.evtId))+x.r.html+'</div>'; });
   }
   // 제2호 사업계획·예산안
-  h+='<div class="pg">'+sec('제2호 의안 : '+N+'년도 사업계획 및 예산(안) 승인의 건')+'<div style="font-size:14px;line-height:1.9;margin-bottom:14px;white-space:pre-line">'+esc(A.plan||"")+'</div>'+_bkPlanTable(Y,ED)+_bkBudgetDoc(Y)+'</div>';
+  if(P('plan')) h+='<div class="pg">'+sec('제2호 의안 : '+N+'년도 사업계획 및 예산(안) 승인의 건')+'<div style="font-size:14px;line-height:1.9;margin-bottom:14px;white-space:pre-line">'+esc(A.plan||"")+'</div>'+_bkPlanTable(Y,ED)+_bkBudgetDoc(Y)+'</div>';
   // 제3호 임원
   var off=nl(A.officers);
-  h+='<div class="pg">'+sec('제3호 의안 : 임원 선임(임기 연장)의 건')+'<table style="border-collapse:collapse;width:100%;font-size:14px"><tr><td style="'+H+';width:60px">번호</td><td style="'+H+'">직책</td><td style="'+H+'">성명</td><td style="'+H+'">비고</td></tr>'+off.map(function(l,i){ var p=l.split(/\s*[:：]\s*/); return '<tr><td style="'+td+';text-align:center">'+(i+1)+'</td><td style="'+td+';text-align:center">'+(p[1]!=null?p[0]:'')+'</td><td style="'+td+';text-align:center">'+(p[1]!=null?p[1]:p[0])+'</td><td style="'+td+'"></td></tr>'; }).join('')+'</table>';
-  h+='<div style="margin-top:24px">'+sec('제4호 의안 : 기타 안건')+'<div style="font-size:14px;line-height:1.9;white-space:pre-line;min-height:60mm;border:1px solid #000;padding:10px">'+esc(A.etc||"")+'</div></div></div>';
+  if(P('officers')) h+='<div class="pg">'+sec('제3호 의안 : 임원 선임(임기 연장)의 건')+'<table style="border-collapse:collapse;width:100%;font-size:14px"><tr><td style="'+H+';width:60px">번호</td><td style="'+H+'">직책</td><td style="'+H+'">성명</td><td style="'+H+'">비고</td></tr>'+off.map(function(l,i){ var p=l.split(/\s*[:：]\s*/); return '<tr><td style="'+td+';text-align:center">'+(i+1)+'</td><td style="'+td+';text-align:center">'+(p[1]!=null?p[0]:'')+'</td><td style="'+td+';text-align:center">'+(p[1]!=null?p[1]:p[0])+'</td><td style="'+td+'"></td></tr>'; }).join('')+'</table>';
+  if(P('officers')) h+='<div style="margin-top:24px">'+sec('제4호 의안 : 기타 안건')+'<div style="font-size:14px;line-height:1.9;white-space:pre-line;min-height:60mm;border:1px solid #000;padding:10px">'+esc(A.etc||"")+'</div></div></div>';
   // 회의록
   var act=_fbMemList().filter(function(m){ return !(m.endYm&&m.endYm<_ymNow()); });
+  if(P('minutes')){
   h+='<div class="pg">'+sec(N+'년 정기총회 회의록')+'<table style="border-collapse:collapse;width:100%;font-size:14px"><tr><td style="'+H+';width:110px">일 시</td><td style="'+td+'">'+esc(A.date||"")+'</td></tr><tr><td style="'+H+'">장 소</td><td style="'+td+'">'+esc(A.place||"")+'</td></tr><tr><td style="'+H+'">참 석</td><td style="'+td+'">재적 회원 '+act.length+'명 중 참석 ______명 (위임 ______명) — 성원 □ 됨 □ 안 됨</td></tr></table>';
   h+='<table style="border-collapse:collapse;width:100%;font-size:14px;margin-top:14px"><tr><td style="'+H+'">안 건</td><td style="'+H+';width:190px">의결 결과</td></tr>'+nl(A.agenda).map(function(x){ return '<tr><td style="'+td+';height:34px">'+x+'</td><td style="'+td+';text-align:center">□ 원안 가결 □ 수정 가결 □ 부결</td></tr>'; }).join('')+'</table>';
   h+='<div style="margin-top:14px;font-weight:700">주요 토의 내용</div><div style="border:1px solid #000;height:60mm"></div>';
   h+='<table style="border-collapse:collapse;margin:18px 0 0 auto;font-size:14px"><tr><td style="'+H+';width:90px">의 장</td><td style="'+td+';width:150px;height:40px;text-align:right;color:#94a3b8">(인)</td></tr><tr><td style="'+H+'">서 기</td><td style="'+td+';height:40px;text-align:right;color:#94a3b8">(인)</td></tr><tr><td style="'+H+'">감 사</td><td style="'+td+';height:40px;text-align:right;color:#94a3b8">(인)</td></tr></table></div>';
+  }
   // 참석자 서명부
   var rows=act.map(function(m,i){ return '<tr><td style="'+td+';text-align:center;height:30px">'+(i+1)+'</td><td style="'+td+';text-align:center">'+esc(String(m.role||"").trim())+'</td><td style="'+td+';text-align:center;font-weight:700">'+esc(m.nm)+'</td><td style="'+td+'"></td><td style="'+td+'"></td></tr>'; }).join('');
-  h+='<div class="pg">'+sec(N+'년 정기총회 참석자 서명부')+'<table style="border-collapse:collapse;width:100%;font-size:14px"><tr><td style="'+H+';width:50px">번호</td><td style="'+H+';width:110px">직책</td><td style="'+H+';width:120px">성명</td><td style="'+H+'">서명</td><td style="'+H+';width:110px">비고(위임)</td></tr>'+rows+'</table></div>';
+  if(P('sign')) h+='<div class="pg">'+sec(N+'년 정기총회 참석자 서명부')+'<table style="border-collapse:collapse;width:100%;font-size:14px"><tr><td style="'+H+';width:50px">번호</td><td style="'+H+';width:110px">직책</td><td style="'+H+';width:120px">성명</td><td style="'+H+'">서명</td><td style="'+H+';width:110px">비고(위임)</td></tr>'+rows+'</table></div>';
   return h;
 }
 function dBank(){
