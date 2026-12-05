@@ -13621,6 +13621,56 @@ async function _fbSmsSend(test){
   alert("✓ "+ok+"명에게 보냈어요"+(bad.length?"\n\n✗ 못 보낸 "+bad.length+"명:\n"+bad.join("\n"):""));
   if(!bad.length) closePopup();
 }
+// 📑 회비 전체 연도 결산 — ① 연도별 결산 ② 회원별 연도별 납부 ③ 쓴 돈·그 밖의 입금 (대분류별). 회비 통장(FeeBank) 자료만 씀
+function _fbSettleData(){
+  var ref=_fbRefYm(), st=_fbStartYm(), Ys=[], P=_fbPaid(), M=_fbMemList();
+  for(var y=+st.slice(0,4); y<=+ref.slice(0,4); y++) Ys.push(y);
+  var Y={}; Ys.forEach(function(y){ Y[y]={due:0, fee:0, etc:0, out:0, outB:{}, etcB:{}}; });
+  M.forEach(function(m){ Ys.forEach(function(y){ var a=y+"-01", b=(y+"-12")>ref?ref:(y+"-12"); Y[y].due+=_fbDue(m,a,b); }); });
+  _fbTxList().forEach(function(t){ var y=+String(t.dt).slice(0,4), R=Y[y]; if(!R) return; var i=Number(t.inA)||0, o=Number(t.out)||0, bg=String(t.big||"").trim()||"(분류 없음)";
+    if(i){ if(_fbTxMem(t)) R.fee+=i; else { R.etc+=i; R.etcB[bg]=(R.etcB[bg]||0)+i; } }
+    if(o){ R.out+=o; R.outB[bg]=(R.outB[bg]||0)+o; } });
+  var bal=0; Ys.forEach(function(y){ var R=Y[y]; R.open=bal; bal+=R.fee+R.etc-R.out; R.close=bal; });
+  var mem=M.map(function(m){ var pm=P[m._k]||{}, py={}, pt=0; Ys.forEach(function(y){ var s=0; Object.keys(pm).forEach(function(ym){ if(+ym.slice(0,4)===y) s+=pm[ym]; }); py[y]=s; pt+=s; });
+    var due=_fbDue(m,"",ref); return {m:m, py:py, paid:pt, due:due, rest:pt-due, gone:!!(m.endYm&&m.endYm<ref)}; }).filter(function(r){ return r.due||r.paid; });
+  return {ref:ref, st:st, Ys:Ys, Y:Y, mem:mem};
+}
+function _fbSettleHtml(){
+  if(!FB.loaded) return '<div style="padding:10px;color:#64748b">회비 통장 불러오는 중이에요 — 잠시 뒤 다시 눌러 주세요</div>';
+  var D=_fbSettleData(), Ys=D.Ys, Y=D.Y, td='border:1px solid #000;padding:4px 6px', n=td+';text-align:right;white-space:nowrap', H=td+';background:#f1f5f9;text-align:center;font-weight:700', T={due:0,fee:0,etc:0,out:0};
+  var lab=function(y){ return y+(y===+D.st.slice(0,4)&&D.st.slice(5)!=="01"?' ('+(+D.st.slice(5))+'~12월)':y===+D.ref.slice(0,4)&&D.ref.slice(5)!=="12"?' (~'+(+D.ref.slice(5))+'월)':''); };
+  var pct=function(a,b){ return b?Math.round(a/b*100)+'%':'-'; };
+  var h='<div class="bkRep"><div style="text-align:center;font-size:22px;font-weight:900;margin:4px 0 4px">회비 결산</div><div style="text-align:center;font-size:13px;margin-bottom:12px">'+esc(D.st.replace('-','년 ')+'월 ~ '+D.ref.replace('-','년 ')+'월')+' · 월 '+fm(_fbAmt())+'원'+(FB.cfg.acct?' · '+esc(FB.cfg.acct):'')+'</div>';
+  // ①
+  h+='<div style="font-weight:800;margin:8px 0 2px;font-size:15px">□ 연도별 회비 결산</div><div style="text-align:right;font-size:11.5px">(단위:원)</div><table style="border-collapse:collapse;width:100%;font-size:12.5px"><tr><td style="'+H+'">연도</td><td style="'+H+'">받을 회비</td><td style="'+H+'">낸 회비</td><td style="'+H+'">납부율</td><td style="'+H+'">그 밖의 입금</td><td style="'+H+'">쓴 돈</td><td style="'+H+'">전년 이월</td><td style="'+H+'">연말 잔액</td></tr>';
+  Ys.forEach(function(y){ var R=Y[y]; T.due+=R.due; T.fee+=R.fee; T.etc+=R.etc; T.out+=R.out;
+    h+='<tr><td style="'+td+';text-align:center;font-weight:700;white-space:nowrap">'+lab(y)+'</td><td style="'+n+'">'+fm(R.due)+'</td><td style="'+n+';font-weight:700">'+fm(R.fee)+'</td><td style="'+n+'">'+pct(R.fee,R.due)+'</td><td style="'+n+'">'+fm(R.etc)+'</td><td style="'+n+'">'+fm(R.out)+'</td><td style="'+n+'">'+fm(R.open)+'</td><td style="'+n+';font-weight:800">'+fm(R.close)+'</td></tr>'; });
+  var last=Y[Ys[Ys.length-1]]||{close:0};
+  h+='<tr style="font-weight:900;background:#f1f5f9"><td style="'+td+';text-align:center">전 체</td><td style="'+n+'">'+fm(T.due)+'</td><td style="'+n+'">'+fm(T.fee)+'</td><td style="'+n+'">'+pct(T.fee,T.due)+'</td><td style="'+n+'">'+fm(T.etc)+'</td><td style="'+n+'">'+fm(T.out)+'</td><td style="'+n+'">0</td><td style="'+n+'">'+fm(last.close)+'</td></tr></table>';
+  var miss=0; D.mem.forEach(function(r){ if(r.rest<0) miss-=r.rest; });
+  h+='<div style="font-size:11.5px;color:#475569;margin-top:4px;line-height:1.6">받을 회비 = 그해 회원 수 × 개월 × '+fm(_fbAmt())+'원 (가입·탈퇴 달 반영) · 그 밖의 입금 = 회원 이름과 안 맞는 입금(행사비·환불·이자 등) · 밀린 회비를 다음 해에 내면 낸 해로 잡혀요<br><b>지금 못 받은 회비 합계 : '+fm(miss)+'원</b> (아래 회원별 표의 남은 돈 합)</div>';
+  // ②
+  var cs=Ys.length+5;
+  h+='<div style="font-weight:800;margin:16px 0 2px;font-size:15px">□ 회원별 회비 납부 (전체 연도)</div><div style="text-align:right;font-size:11.5px">(단위:원 · 남은 돈 −는 덜 낸 돈, +는 미리 낸 돈)</div><table style="border-collapse:collapse;width:100%;font-size:12px"><tr><td style="'+H+'">번호</td><td style="'+H+'">이름</td>'+Ys.map(function(y){ return '<td style="'+H+'">'+y+' 낸 돈</td>'; }).join('')+'<td style="'+H+'">전체 낸 돈</td><td style="'+H+'">전체 받을 돈</td><td style="'+H+'">남은 돈</td></tr>';
+  var S={py:{},paid:0,due:0,rest:0};
+  D.mem.forEach(function(r,i){ S.paid+=r.paid; S.due+=r.due; S.rest+=r.rest; Ys.forEach(function(y){ S.py[y]=(S.py[y]||0)+r.py[y]; });
+    h+='<tr'+(r.gone?' style="color:#64748b"':'')+'><td style="'+td+';text-align:center">'+(i+1)+'</td><td style="'+td+';font-weight:700;white-space:nowrap">'+esc(r.m.nm)+(r.m.role&&!/^회원$/.test(String(r.m.role).trim())?' <span style="font-size:10.5px;font-weight:600">'+esc(String(r.m.role).trim())+'</span>':'')+(r.gone?' <span style="font-size:10.5px">(탈퇴 '+esc(r.m.endYm)+')</span>':'')+'</td>'
+      +Ys.map(function(y){ return '<td style="'+n+'">'+(r.py[y]?fm(r.py[y]):'-')+'</td>'; }).join('')
+      +'<td style="'+n+';font-weight:700">'+fm(r.paid)+'</td><td style="'+n+'">'+fm(r.due)+'</td><td style="'+n+';font-weight:800;color:'+(r.rest<0?'#b91c1c':r.rest>0?'#166534':'#000')+'">'+(r.rest===0?'완납':(r.rest>0?'+':'')+fm(r.rest))+'</td></tr>'; });
+  h+='<tr style="font-weight:900;background:#f1f5f9"><td style="'+td+';text-align:center" colspan="2">합 계 ('+D.mem.length+'명)</td>'+Ys.map(function(y){ return '<td style="'+n+'">'+fm(S.py[y]||0)+'</td>'; }).join('')+'<td style="'+n+'">'+fm(S.paid)+'</td><td style="'+n+'">'+fm(S.due)+'</td><td style="'+n+'">'+fm(S.rest)+'</td></tr></table>';
+  // ③
+  var big=function(key,title){ var ks={}; Ys.forEach(function(y){ Object.keys(Y[y][key]).forEach(function(b){ ks[b]=(ks[b]||0)+Y[y][key][b]; }); }); var L=Object.keys(ks).sort(function(a,b){ return ks[b]-ks[a]; }); if(!L.length) return '';
+    var x='<div style="font-weight:800;margin:16px 0 2px;font-size:15px">□ '+title+' (대분류별)</div><div style="text-align:right;font-size:11.5px">(단위:원)</div><table style="border-collapse:collapse;width:100%;font-size:12.5px"><tr><td style="'+H+'">대분류</td>'+Ys.map(function(y){ return '<td style="'+H+'">'+y+'</td>'; }).join('')+'<td style="'+H+'">전체</td></tr>';
+    L.forEach(function(b){ x+='<tr><td style="'+td+';font-weight:700">'+esc(b)+'</td>'+Ys.map(function(y){ var v=Y[y][key][b]||0; return '<td style="'+n+'">'+(v?fm(v):'-')+'</td>'; }).join('')+'<td style="'+n+';font-weight:800">'+fm(ks[b])+'</td></tr>'; });
+    return x+'<tr style="font-weight:900;background:#f1f5f9"><td style="'+td+';text-align:center">합 계</td>'+Ys.map(function(y){ var s=0; Object.keys(Y[y][key]).forEach(function(b){ s+=Y[y][key][b]; }); return '<td style="'+n+'">'+fm(s)+'</td>'; }).join('')+'<td style="'+n+'">'+fm(L.reduce(function(a,b){ return a+ks[b]; },0))+'</td></tr></table>'; };
+  h+=big("outB","회비 통장에서 쓴 돈")+big("etcB","회비 말고 들어온 돈");
+  return h+'</div>';
+}
+function _fbSettleView(){
+  var h='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><b style="flex:1;font-size:15px">📑 회비 전체 연도 결산 <span style="font-size:12px;color:#475569;font-weight:600">기준 '+esc(_fbRefYm())+'까지</span></b>'
+    +'<button class="btn btn-s" style="background:#15803d;color:#fff;font-weight:800" onclick="_bkDocXlsx(_fbSettleHtml(),\'회비결산_전체연도\')">📗 엑셀</button><button class="btn btn-s" style="background:#334155;color:#fff;font-weight:800" onclick="_bkDocPrint(_fbSettleHtml(),\'portrait\',\'회비 결산\')">🖨 인쇄</button></div>';
+  return h+'<div style="overflow-x:auto;background:#fff;padding:6px">'+_fbSettleHtml()+'</div>';
+}
 function _fbView(){
   _fbLoad();
   if(!FB.loaded) return '<div class="card mut" style="text-align:center;padding:30px">📡 회비 통장 불러오는 중...</div>';
@@ -13644,8 +13694,8 @@ function _fbView(){
   h+='<div style="flex:1 1 220px;background:#fff;border:2px solid '+(B.last?(ok?'#16a34a':'#dc2626'):'#334155')+';border-radius:8px;padding:8px 12px"><div style="font-size:12px;color:#0f172a;font-weight:700">🏦 통장 잔액 (계산)</div><div style="font-size:18px;font-weight:900">'+fm(B.calc)+'원</div><div style="font-size:12px;color:'+(ok?'#15803d':'#b91c1c')+';font-weight:700">'+((B.last&&!ok)?'⚠ '+esc(String(B.last.dt).slice(0,10))+' 통장 잔액 '+fm(B.last.bal)+'원과 '+fm(B.last.calc-B.last.bal)+'원 차이 — 빠진 거래가 있어요':'')+'</div></div>';
   h+='</div>';
   var tb=function(k,lb){ var on=FB_TAB===k; return '<button onclick="FB_TAB=\''+k+'\';draw()" style="border:none;border-radius:8px;padding:9px 14px;font-size:14px;font-weight:800;cursor:pointer;background:'+(on?'#1d4ed8':'#e2e8f0')+';color:'+(on?'#fff':'#0f172a')+'">'+lb+'</button>'; };
-  h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">'+tb("table","📊 회원별 월회비")+tb("tx","📒 회비 통장 거래내역 ("+nTx+")")+tb("mem","⚙ 회원·설정 ("+nMem+")")+'</div>';
-  if(FB_TAB==="tx") h+=_fbTxView(); else if(FB_TAB==="mem") h+=_fbMemView(); else h+=_fbTableView();
+  h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">'+tb("table","📊 회원별 월회비")+tb("tx","📒 회비 통장 거래내역 ("+nTx+")")+tb("settle","📑 전체 연도 결산")+tb("mem","⚙ 회원·설정 ("+nMem+")")+'</div>';
+  if(FB_TAB==="tx") h+=_fbTxView(); else if(FB_TAB==="settle") h+=_fbSettleView(); else if(FB_TAB==="mem") h+=_fbMemView(); else h+=_fbTableView();
   return h+'</div>';
 }
 function _fbPubLink(){
@@ -15628,7 +15678,7 @@ function _bkEvtDoc(){
 // 🏛 총회 자료
 function _bkAgmDef(Y){ return {date:"", place:"", agenda:"제1호 의안: "+Y+"년도 사업실적 및 결산 승인의 건\n제2호 의안: "+(Y+1)+"년도 사업계획 및 예산(안) 승인의 건\n제3호 의안: 임원 선임(임기 연장)의 건\n제4호 의안: 기타 단체 운영에 관한 안건", plan:(Y+1)+"년도 사업은 "+Y+"년도 사업을 그대로 이어서 진행합니다.", officers:"", etc:""}; }
 function _bkAgmView(){
-  var Y=BK_PY; _bkAgmLoad(Y); _bkBudLoad(Y+1);
+  var Y=BK_PY; _bkAgmLoad(Y); _bkBudLoad(Y+1); if(typeof _fbLoad==="function") _fbLoad();
   var A=Object.assign(_bkAgmDef(Y), (BK.agm||{})[Y]||{});
   if(!String(A.agenda||"").trim()) A.agenda=_bkAgmDef(Y).agenda;
   if(!A.officers){ A.officers=_fbMemList().filter(function(m){ return !(m.endYm&&m.endYm<_ymNow()) && m.role && !/^회원$/.test(String(m.role).trim()); }).map(function(m){ return String(m.role).trim()+" : "+m.nm; }).join("\n"); }
@@ -15660,7 +15710,8 @@ function _bkAgmView(){
 }
 // 총회 자료 보고서 순서 — 저장된 순서(rsOrd) + 새로 생긴 보고서는 뒤에
 var BK_AGM_EXTRA=["evtscale","🎪 사업별 전체 규모","행사 세입·세출 실제 사용 — 지원처 · 지원금 · 자부담 · 합계"];
-function _bkRsOrd(ord){ var L=BK_RS_LIST.slice(); L.splice(Math.max(0,L.map(function(o){ return o[0]; }).indexOf("gov"))+1,0,BK_AGM_EXTRA); var out=[]; (ord||[]).forEach(function(k){ var o=L.filter(function(x){ return x[0]===k; })[0]; if(o&&out.indexOf(o)<0) out.push(o); }); L.forEach(function(o){ if(out.indexOf(o)<0) out.push(o); }); return out; }
+var BK_AGM_FEE=["fee","💵 회비 결산 (전체 연도)","회비 통장 — 연도별 결산 · 회원별 납부 · 쓴 돈"];
+function _bkRsOrd(ord){ var L=BK_RS_LIST.slice(); L.splice(Math.max(0,L.map(function(o){ return o[0]; }).indexOf("gov"))+1,0,BK_AGM_EXTRA); if(typeof _fbSettleHtml==="function") L.push(BK_AGM_FEE); var out=[]; (ord||[]).forEach(function(k){ var o=L.filter(function(x){ return x[0]===k; })[0]; if(o&&out.indexOf(o)<0) out.push(o); }); L.forEach(function(o){ if(out.indexOf(o)<0) out.push(o); }); return out; }
 function _agRsMove(btn,d){ var r=btn.closest('.agRsRow'), sib=d<0?r.previousElementSibling:r.nextElementSibling; if(!sib||!sib.classList.contains('agRsRow')) return; if(d<0) r.parentNode.insertBefore(r,sib); else r.parentNode.insertBefore(sib,r); r.style.background='#dbeafe'; setTimeout(function(){ r.style.background=''; },500); }
 function _bkAgmSave(Y,print){
   var g=function(i){ var e=document.getElementById(i); return e?e.value:""; };
@@ -15744,6 +15795,7 @@ function _bkAgmDoc(Y,A,ED){
     var k=o[0]; if(RS.indexOf(k)<0||!P('settle')) return;
     var body;
     if(k==="monthly") body=_bkMonthlyHtml(+Y, A.mdet==null?0:+A.mdet);
+    else if(k==="fee") body=_fbSettleHtml().replace(/<div style="text-align:center;font-size:22px[^>]*>[^<]*<\/div>/,'');
     else if(k==="evtscale") body=_bkEvtScaleHtml(+Y, A, ED, _bkEvtList(Y).filter(function(e){ return ED&&ED[e.evtId]; }));
     else {
       BK_RS=k; BK_SIGNON=(k==="gov"); BK_DET=(k==="gov"); body=_bkReportHtml();
