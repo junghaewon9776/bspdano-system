@@ -22291,9 +22291,41 @@ function expPur(){
   if(typeof XLSX=="undefined"){toast("엑셀 라이브러리 로딩중",true);return}
   var af=isA()?(FILT=="전체"?null:FILT):myar();
   var fp=af?purs.filter(function(p){return p.ar==af}):purs;
-  var wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(fp.map(function(p,i){return{No:i+1,구매일:p.dt,부서:p.ar,물품명:p.it,수량:p.qt,"단가(원)":p.un,"합계(원)":p.tot,세출대분류:p.expTp||"",세출중분류:p.expMid||"","카드/계좌":p.card||"",결제방법:p.payM||"",거래처:p.vendor||"",비목:bn(p.bi),결제수단:payN(p.payM)||"",등록자:p.by||"",명세서ID:p.inv||p.id,결의서발행일:p.prtD||"",결의서상태:p.signU?"서명완료":(p.prtD?"발행":"미발행"),서명본URL:p.signU||""}})),"물품구매");
-  XLSX.writeFile(wb,"물품구매_"+today().replace(/-/g,"")+".xlsx");toast("물품구매 다운로드");
+  var c={}; _PM_KINDS.forEach(function(k){ c[k[0]]=0; }); fp.forEach(function(p){ c[_pmKind(p.payM)]++; });
+  var btn=function(m,lb,bg,sub){ return '<button onclick="closePopup();_expPurDo(\''+m+'\')" style="display:block;width:100%;text-align:left;border:none;border-radius:8px;padding:11px 14px;margin-bottom:8px;font-size:15px;font-weight:800;cursor:pointer;background:'+bg+';color:#fff">'+lb+(sub?'<span style="font-weight:600;font-size:12px;opacity:.9"> '+sub+'</span>':'')+'</button>'; };
+  var h='<h3>엑셀 내보내기 <button class="close-x" onclick="closePopup()">&times;</button></h3>';
+  h+='<div class="mut" style="font-size:13px;margin-bottom:10px">결제방법별로 나눠서 뽑을 수 있어요. 시트마다 맨 아래 합계 줄이 들어가요.</div>';
+  h+=btn("split","📗 한 파일에 시트로 나눠서","#0f766e","(전체 · 카드 · 계좌이체 · 현금 시트)");
+  _PM_KINDS.forEach(function(k){ if(!c[k[0]]) return; h+=btn(k[0],k[1]+"만",k[2],c[k[0]]+"줄"); });
+  h+=btn("all","📄 전체 한 시트","#475569",fp.length+"줄");
+  openPopup(h);
+}
+function _expPurDo(mode){
+  if(typeof XLSX=="undefined"){toast("엑셀 라이브러리 로딩중",true);return}
+  var af=isA()?(FILT=="전체"?null:FILT):myar();
+  var fp=(af?purs.filter(function(p){return p.ar==af}):purs).slice().sort(function(x,y){ return String(normD(x.dt)||"9999").localeCompare(String(normD(y.dt)||"9999")); });
+  var toRows=function(list){
+    var tot=0;
+    var preT=0, rows=list.map(function(p,i){ if(typeof _isPre==="function"&&_isPre(p)) preT+=pn(p.tot); else tot+=pn(p.tot); var o={No:i+1,구매일:p.dt,부서:p.ar,물품명:p.it,수량:p.qt,"단가(원)":p.un,"합계(원)":p.tot,세출대분류:p.expTp||"",세출중분류:p.expMid||"","카드/계좌":p.card||"",결제방법:p.payM||"",거래처:p.vendor||"",비목:bn(p.bi),결제수단:payN(p.payM)||"",등록자:p.by||"",명세서ID:p.inv||p.id,결의서발행일:p.prtD||"",결의서상태:p.signU?"서명완료":(p.prtD?"발행":"미발행"),서명본URL:p.signU||""}; o["결제상태"]=(typeof _isPre==="function"&&_isPre(p))?"결제 전":"결제 완료"; return o; });
+    if(rows.length){ var t={No:"합계(결제 완료)"}; t["합계(원)"]=tot; rows.push(t); if(preT){ var t2={No:"결제 전(따로)"}; t2["합계(원)"]=preT; rows.push(t2); } }
+    return rows;
+  };
+  var sheet=function(list){ var ws=XLSX.utils.json_to_sheet(toRows(list)); ws["!cols"]=[{wch:5},{wch:11},{wch:8},{wch:24},{wch:6},{wch:10},{wch:11}]; return ws; };
+  var nm=function(k){ return ((_PM_KINDS.filter(function(x){return x[0]===k;})[0]||[])[1]||k).replace(/^\S+\s/,""); };
+  var wb=XLSX.utils.book_new(), fn="물품구매_";
+  if(mode==="split"){
+    XLSX.utils.book_append_sheet(wb,sheet(fp),"전체");
+    _PM_KINDS.forEach(function(k){ var l=fp.filter(function(p){return _pmKind(p.payM)===k[0];}); if(l.length) XLSX.utils.book_append_sheet(wb,sheet(l),nm(k[0]).replace(/[·\/\\?*\[\]:]/g,"")); });
+    fn+="결제방법별_";
+  } else if(mode==="all"){
+    XLSX.utils.book_append_sheet(wb,sheet(fp),"물품구매");
+  } else {
+    var l=fp.filter(function(p){return _pmKind(p.payM)===mode;});
+    if(!l.length){ toast("해당 결제방법 건이 없어요",true); return; }
+    var sn=nm(mode).replace(/[·\/\\?*\[\]:]/g,"");
+    XLSX.utils.book_append_sheet(wb,sheet(l),sn); fn+=sn+"_";
+  }
+  XLSX.writeFile(wb,fn+today().replace(/-/g,"")+".xlsx"); toast("물품구매 엑셀 다운로드");
 }
 function expBud(){
   if(typeof XLSX=="undefined"){toast("엑셀 라이브러리 로딩중",true);return}
