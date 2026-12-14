@@ -15355,17 +15355,19 @@ function _docPrintBoot(KEY, ORI, TTL){
     var CS = [], CSK = {}, BF = [], BFK = {}, PS = [], PSK = {}, iid = 1000, BIN = [];
     var cs = function(e, boldUp){ var s = GS(e), px = parseFloat(s.fontSize) || 13, h = Math.max(500, Math.round(hu(px * Zf) / 50) * 50), b = (s.fontWeight === "bold" || +s.fontWeight >= 600 || !!boldUp) ? 1 : 0, f = /바탕|Batang/i.test(s.fontFamily) ? 1 : 0, ls = parseFloat(s.letterSpacing) || 0, sp = Math.max(-50, Math.min(50, Math.round(ls / px * 100)));
       var k = h + "|" + b + "|" + f + "|" + sp; if(CSK[k] == null){ CSK[k] = CS.length; CS.push({ h: h, b: b, f: f, sp: sp }); } return CSK[k]; };
-    var bf = function(bg){ var k = bg == null ? "-" : bg; if(BFK[k] == null){ BFK[k] = BF.length + 3; BF.push(bg); } return BFK[k]; };
+    var bf = function(bg){ if(bg != null && ((bg & 255) * .299 + ((bg >> 8) & 255) * .587 + ((bg >> 16) & 255) * .114) < 150) bg = 15263976;   // 어두운 칸 색(흰 글씨용) → 한글은 글자색을 안 옮기니 연회색으로
+      var k = bg == null ? "-" : bg; if(BFK[k] == null){ BFK[k] = BF.length + 3; BF.push(bg); } return BFK[k]; };
     var colInt = function(c){ var m = String(c || "").match(/[\d.]+/g); if(!m || (m.length > 3 && +m[3] === 0)) return null; return (+m[0]) + (+m[1]) * 256 + (+m[2]) * 65536; };
     var alignOf = function(e){ var s = GS(e), a = s.textAlign; if(a === "center") return "Center"; if(a === "right" || a === "end") return "Right"; if(s.display === "flex" && s.flexDirection === "row" && s.justifyContent === "center") return "Center"; return "Left"; };
     var ps = function(align, prev, lsp, left){ left = Math.max(0, Math.min(Math.round((left || 0) * 2 / 50) * 50, 60000)); prev = Math.max(0, Math.min(Math.round((prev || 0) * 2 / 50) * 50, 140000));   // 한글은 문단 앞 간격을 반 단위로 읽음 → ×2 (PDF 로 재서 맞춤)
       lsp = Math.max(100, Math.min(300, Math.round((lsp || 130) / 5) * 5)); var k = align + "|" + prev + "|" + lsp + "|" + left; if(PSK[k] == null){ PSK[k] = PS.length; PS.push({ a: align, p: prev, l: lsp, lf: left }); } return PSK[k]; };
+    bf(null);   // 3 = 표 전체 테두리 (채우기 없음) — 안 잡으면 첫 칸 색(진한 남색)이 3번이 돼 표 전체가 까매짐
     ps("Left", 0, 130); ps("Center", 0, 130); ps("Right", 0, 130);   // 0·1·2 = 표 칸 안
     var lsOf = function(e){ var s = GS(e), fs = parseFloat(s.fontSize) || 13, lh = parseFloat(s.lineHeight); return isFinite(lh) && lh > 0 ? lh / fs * 100 : 135; };
     var runs = function(txt){ return String(txt).replace(/ /g, " ").split("\n").map(function(l){ return X(l); }).join("<LINEBREAK/>"); };
     var textOf = function(e){
       var c = e.cloneNode(true); [].forEach.call(c.querySelectorAll("br"), function(b){ b.replaceWith("\n"); });
-      [].forEach.call(c.querySelectorAll("div,p,tr"), function(d){ d.insertAdjacentText("beforebegin", "\n"); });
+      [].forEach.call(c.querySelectorAll("div,p,tr,li"), function(d){ d.insertAdjacentText("beforebegin", "\n"); });
       return c.textContent.replace(/[ \t]+\n/g, "\n").replace(/\n{2,}/g, "\n").replace(/^\n+|\n+$/g, "");
     };
     // ── 그림: 화면에 보이는 크기·잘림(object-fit) 그대로 JPEG 로 ──
@@ -15433,6 +15435,7 @@ function _docPrintBoot(KEY, ORI, TTL){
       if(pg !== lastPg){ prevBot = pg ? pg.getBoundingClientRect().top : prevBot; lastPg = pg; }
       pbNext = false;
       var gap = pb || !body.length ? (rect.top - (pg ? pg.getBoundingClientRect().top : DR.top)) : rect.top - prevBot;
+      gap = Math.min(gap, pb || !body.length ? 120 : 36);   // 화면의 큰 빈 공간(쪽 높이 맞춤 등)이 한글에서 빈 쪽이 되지 않게
       body.push('<P ParaShape="' + ps(align, hu(Math.max(0, gap)), lsp, lf) + '" Style="0"' + (pb ? ' PageBreak="true"' : '') + '>' + inner + '</P>');
       prevBot = Math.max(prevBot, rect.bottom);
     };
