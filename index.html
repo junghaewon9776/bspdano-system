@@ -22300,17 +22300,19 @@ function expPur(){
   h+=btn("all","📄 전체 한 시트","#475569",fp.length+"줄");
   openPopup(h);
 }
+// 엑셀용 숫자: "12,000" "12000원" → 12000 (빈 칸은 빈 칸)
+function _xn(v){ if(v===""||v==null) return ""; var n=Number(String(v).replace(/[^\d.\-]/g,"")); return isNaN(n)?String(v):n; }
 function _expPurDo(mode){
   if(typeof XLSX=="undefined"){toast("엑셀 라이브러리 로딩중",true);return}
   var af=isA()?(FILT=="전체"?null:FILT):myar();
   var fp=(af?purs.filter(function(p){return p.ar==af}):purs).slice().sort(function(x,y){ return String(normD(x.dt)||"9999").localeCompare(String(normD(y.dt)||"9999")); });
   var toRows=function(list){
     var tot=0;
-    var preT=0, rows=list.map(function(p,i){ if(typeof _isPre==="function"&&_isPre(p)) preT+=pn(p.tot); else tot+=pn(p.tot); var o={No:i+1,구매일:p.dt,부서:p.ar,물품명:p.it,수량:p.qt,"단가(원)":p.un,"합계(원)":p.tot,세출대분류:p.expTp||"",세출중분류:p.expMid||"","카드/계좌":p.card||"",결제방법:p.payM||"",거래처:p.vendor||"",비목:bn(p.bi),결제수단:payN(p.payM)||"",등록자:p.by||"",명세서ID:p.inv||p.id,결의서발행일:p.prtD||"",결의서상태:p.signU?"서명완료":(p.prtD?"발행":"미발행"),서명본URL:p.signU||""}; o["결제상태"]=(typeof _isPre==="function"&&_isPre(p))?"결제 전":"결제 완료"; return o; });
+    var preT=0, rows=list.map(function(p,i){ if(typeof _isPre==="function"&&_isPre(p)) preT+=_xn(p.tot); else tot+=_xn(p.tot); var o={No:i+1,구매일:p.dt,부서:p.ar,물품명:p.it,수량:_xn(p.qt),"단가(원)":_xn(p.un),"합계(원)":_xn(p.tot),세출대분류:p.expTp||"",세출중분류:p.expMid||"","카드/계좌":p.card||"",결제방법:p.payM||"",거래처:p.vendor||"",비목:bn(p.bi),결제수단:payN(p.payM)||"",등록자:p.by||"",명세서ID:p.inv||p.id,결의서발행일:p.prtD||"",결의서상태:p.signU?"서명완료":(p.prtD?"발행":"미발행"),서명본URL:p.signU||""}; o["결제상태"]=(typeof _isPre==="function"&&_isPre(p))?"결제 전":"결제 완료"; return o; });
     if(rows.length){ var t={No:"합계(결제 완료)"}; t["합계(원)"]=tot; rows.push(t); if(preT){ var t2={No:"결제 전(따로)"}; t2["합계(원)"]=preT; rows.push(t2); } }
     return rows;
   };
-  var sheet=function(list){ var ws=XLSX.utils.json_to_sheet(toRows(list)); ws["!cols"]=[{wch:5},{wch:11},{wch:8},{wch:24},{wch:6},{wch:10},{wch:11}]; return ws; };
+  var sheet=function(list){ var ws=XLSX.utils.json_to_sheet(toRows(list)); Object.keys(ws).forEach(function(k){ var c=ws[k]; if(k.charAt(0)!=="!"&&c&&c.t==="n"&&!/^A\d+$/.test(k)) c.z="#,##0"; }); ws["!cols"]=[{wch:5},{wch:11},{wch:8},{wch:24},{wch:6},{wch:10},{wch:11}]; return ws; };
   var nm=function(k){ return ((_PM_KINDS.filter(function(x){return x[0]===k;})[0]||[])[1]||k).replace(/^\S+\s/,""); };
   var wb=XLSX.utils.book_new(), fn="물품구매_";
   if(mode==="split"){
