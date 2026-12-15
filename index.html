@@ -7090,6 +7090,7 @@ function dPur(){
       var checked=PUR_SEL[G.inv]?" checked":"";
       var firstP=G.items[0]||{}, _bank=_isBankPay(firstP.payM);
       var txSrc=firstP.taxDoc||[], _noTax=!_isPreG(G)&&_bank&&!txSrc.length, _zero=!(pn(G.tot)>0);
+      var bkSrc=firstP.bkDoc||[], _noBk=!_isPreG(G)&&_isXferPay(firstP.payM)&&!bkSrc.length;
       var _es=_esgOf(G.inv), _rej=Object.keys(_es.rej||{}).length;
       var _bad=_noTax||_zero||_rej;
       h+='<div class="pCard" style="border:1px solid '+(_bad?'#fca5a5':'#cbd5e1')+';border-left:4px solid '+(_bad?'#dc2626':(_isPreG(G)?'#d97706':'#334155'))+';border-radius:8px;margin-bottom:14px;background:#fff;overflow:hidden">';
@@ -7122,7 +7123,7 @@ function dPur(){
       var _catTxt=[G.expTp,G.expMid].filter(Boolean).join(" › ");
       h+='<div class="pMeta" style="padding:2px 14px 10px;font-size:15px;color:#1e293b;line-height:1.6">'+_meta.map(function(m){ return m===_catTxt?'<b style="color:#0f172a">'+esc(m)+'</b>':esc(m); }).join(' <span style="color:#94a3b8">|</span> ')+' <span style="color:#94a3b8">|</span> '+_purStatusTxt(G)+'</div>';
       // ③ 경고 (문제 있을 때만 빨강)
-      var _warns=[]; if(_zero) _warns.push("금액 0원 — 수정에서 합계 확인"); if(_noTax) _warns.push(_payWord(firstP.payM)+" — "+_taxDocName(firstP)+" 미첨부"); if(_rej) _warns.push("반려됨 — ✍ 서명에서 사유 확인");
+      var _warns=[]; if(_zero) _warns.push("금액 0원 — 수정에서 합계 확인"); if(_noTax) _warns.push(_payWord(firstP.payM)+" — "+_taxDocName(firstP)+" 미첨부"); if(_noBk) _warns.push("계좌이체 — 통장사본 미첨부"); if(_isXferPay(firstP.payM)&&!firstP.payAcct) _warns.push("계좌이체 — 받는 계좌(은행·계좌번호·예금주) 미기입 → ✏️ 수정에서"); if(_rej) _warns.push("반려됨 — ✍ 서명에서 사유 확인");
       if(_warns.length) h+='<div style="margin:0 12px 8px;padding:5px 9px;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;color:#b91c1c;font-size:12.5px;font-weight:700">⚠ '+_warns.map(esc).join(' · ')+'</div>';
       // ④ 품목 표: 품목 | 수량 | 단가 | 금액
       h+='<div style="padding:0 12px;overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px">';
@@ -7150,7 +7151,8 @@ function dPur(){
       h+=_purThumbs(qdSrc,'qt',firstP.id,'견적·명세표',1);
       h+=_purThumbs(stSrc,'st',firstP.id,'거래명세표',1);
       h+=_purThumbs(txSrc,'tax',firstP.id,_taxDocName(firstP),1);
-      if(!phSrc.length&&!rcSrc.length&&!txSrc.length&&!qdSrc.length&&!stSrc.length&&!pcSrc.length)h+='<span style="color:#94a3b8;font-size:12px">없음</span> ';
+      h+=_purThumbs(bkSrc,'bk',firstP.id,'통장사본',1);
+      if(!bkSrc.length&&!phSrc.length&&!rcSrc.length&&!txSrc.length&&!qdSrc.length&&!stSrc.length&&!pcSrc.length)h+='<span style="color:#94a3b8;font-size:12px">없음</span> ';
       h+='<span class="attMany">'+_attBtnsHtml(firstP.id,_bank,firstP)+'</span>';
       h+='<button class="abtn attOne" style="background:#334155" onclick="_attPick(\''+firstP.id+'\','+(_bank?1:0)+')">＋ 증빙 <b>'+_evKindsDone(firstP)+'/'+_EV_KINDS.length+'</b></button>';
       h+='</div>';
@@ -7174,12 +7176,13 @@ function dPur(){
   if(isA()){
     // 📎 증빙 현황 — 명세서(건) 기준, 지금 목록 필터 그대로. 증빙은 명세서 첫 물품에 저장됨
     var _evT=[["pcDoc","🛒 상품캡처"],["ph","📷 물품사진"],["qtDoc","📄 견적·명세표"],["rc","🧾 영수증"]];
-    var _evN={}, _evNone=0, _taxNeed=0, _taxHave=0, _evTot=gListAll.length;
+    var _evN={}, _evNone=0, _taxNeed=0, _taxHave=0, _bkNeed=0, _bkHave=0, _evTot=gListAll.length;
     gListAll.forEach(function(G){
       var f=G.items[0]||{}, any=false;
       _evT.forEach(function(t){ if(_evCnt(f,t[0])){ _evN[t[0]]=(_evN[t[0]]||0)+1; any=true; } });
       if((f.taxDoc||[]).length) any=true;
       if(_isBankPay(f.payM)&&!_isPre(f)){ _taxNeed++; if((f.taxDoc||[]).length) _taxHave++; }
+      if(_isXferPay(f.payM)&&!_isPre(f)){ _bkNeed++; if((f.bkDoc||[]).length) _bkHave++; }
       if(!any) _evNone++;
     });
     var _evBox=function(lb,v,sub,bad){ return '<div style="text-align:center;padding:10px 6px;background:'+(bad?'#fef2f2':'#f8fafc')+';border:1px solid '+(bad?'#fecaca':'#e2e8f0')+';border-radius:8px"><div style="font-size:12px;color:#475569;font-weight:600">'+lb+'</div><div style="font-size:20px;font-weight:800;color:'+(bad?'#dc2626':'#0f172a')+'">'+v+'</div><div style="font-size:11px;color:#94a3b8">'+sub+'</div></div>'; };
@@ -7187,6 +7190,7 @@ function dPur(){
     h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px">';
     _evT.forEach(function(t){ h+=_evBox(t[1], (_evN[t[0]]||0), '/ '+_evTot+'건', false); });
     h+=_evBox('🧾 세금계산서', _taxHave, '/ 계좌이체·현금 '+_taxNeed+'건', _taxHave<_taxNeed);
+    h+=_evBox('💳 통장사본', _bkHave, '/ 계좌이체 '+_bkNeed+'건', _bkHave<_bkNeed);
     h+=_evBox('⚠ 증빙 없음', _evNone, '건', _evNone>0);
     h+='</div></div>';
   }
@@ -7413,7 +7417,7 @@ async function _tgSaveMine(){
 }
 
 // 증빙 종류별 [필드, 버튼글자, attStart 타입]
-var _EV_KINDS=[["pcDoc","🛒 상품캡처","pc"],["ph","📷 물품사진","pur"],["qtDoc","📄 견적·명세표","qt"],["rc","🧾 영수증","rc"],["taxDoc","🧾 세금계산서","tax"]];
+var _EV_KINDS=[["pcDoc","🛒 상품캡처","pc"],["ph","📷 물품사진","pur"],["qtDoc","📄 견적·명세표","qt"],["rc","🧾 영수증","rc"],["taxDoc","🧾 세금계산서","tax"],["bkDoc","💳 통장사본","bk"]];
 // 견적서·거래명세표는 한 칸 (예전 거래명세표 파일도 같이 셈)
 function _evCnt(f,fld){ var n=(f[fld]||[]).length; if(fld==="qtDoc") n+=(f.stDoc||[]).length; return n; }
 function _evFind(pid){ for(var i=0;i<(purs||[]).length;i++) if(purs[i].id==pid) return purs[i]; return {}; }
@@ -7421,7 +7425,7 @@ function _evFind(pid){ for(var i=0;i<(purs||[]).length;i++) if(purs[i].id==pid) 
 function _attBtnsHtml(pid, bank, f){
   f=f||_evFind(pid);
   return _EV_KINDS.map(function(x){
-    var n=_evCnt(f,x[0]), need=(x[2]==="tax"&&bank&&!n);
+    var n=_evCnt(f,x[0]), need=((x[2]==="tax"&&bank)||(x[2]==="bk"&&_isXferPay(f.payM)))&&!n;
     var st=n?'background:#e2e8f0;color:#334155;border:1px solid #cbd5e1':(need?'background:#c2410c;color:#fff':'background:#334155;color:#fff');
     return '<button class="abtn" style="'+st+'" title="'+(n?'올린 것 '+n+'개 — 눌러서 더 추가':'아직 없음 — 눌러서 추가')+'" onclick="attStart(\''+x[2]+'\',\''+pid+'\')">'+(n?'✓ ':'+')+x[1]+(n?' <b>'+n+'</b>':'')+'</button>';
   }).join("");
@@ -7433,16 +7437,16 @@ function _attPick(pid, bank){
   var h='<h3>＋ 증빙 추가 <button class="close-x" onclick="closePopup2()">&times;</button></h3>';
   h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">';
   _EV_KINDS.forEach(function(x){
-    var n=_evCnt(f,x[0]), need=(x[2]==="tax"&&bank&&!n);
+    var n=_evCnt(f,x[0]), need=((x[2]==="tax"&&bank)||(x[2]==="bk"&&_isXferPay(f.payM)))&&!n;
     var st=n?'background:#e2e8f0;color:#334155;border:1px solid #cbd5e1':(need?'background:#c2410c;color:#fff;border:none':'background:#334155;color:#fff;border:none');
-    h+='<button type="button" onclick="closePopup2();attStart(\''+x[2]+'\',\''+pid+'\')" style="'+st+';border-radius:8px;padding:12px 8px;font-size:14px;font-weight:700;cursor:pointer;text-align:center">'+(n?'✓ ':'+ ')+x[1]+'<div style="font-size:11px;font-weight:600;margin-top:2px">'+(n?'올린 것 '+n+'개 · 더 추가':(need?'계좌이체·현금 — 필요':'아직 없음'))+'</div></button>';
+    h+='<button type="button" onclick="closePopup2();attStart(\''+x[2]+'\',\''+pid+'\')" style="'+st+';border-radius:8px;padding:12px 8px;font-size:14px;font-weight:700;cursor:pointer;text-align:center">'+(n?'✓ ':'+ ')+x[1]+'<div style="font-size:11px;font-weight:600;margin-top:2px">'+(n?'올린 것 '+n+'개 · 더 추가':(need?(x[2]==="bk"?'계좌이체 — 필요':'계좌이체·현금 — 필요'):'아직 없음'))+'</div></button>';
   });
   h+='</div><div style="font-size:12px;color:#64748b;margin-top:10px">고르면 파일 선택 창이 열려요 (문서는 PDF도 가능)</div>';
   openPopup2(h,420);
 }
 // 목록 썸네일 (사진·PDF 모두 첫 장 미리보기) — 문서는 누르면 원본 열기
 // 🔄 증빙 사진 회전 — 저장된 사진은 명세서 첫 물품 evRot=[{u,r}]에 각도 기억(목록·출력에 그대로), 새로 고른 사진은 돌린 채로 올림
-var _EV_TP_FLD={pc:"pcDoc",pur:"ph",rc:"rc",qt:"qtDoc",st:"stDoc",tax:"taxDoc"};
+var _EV_TP_FLD={pc:"pcDoc",pur:"ph",rc:"rc",qt:"qtDoc",st:"stDoc",tax:"taxDoc",bk:"bkDoc"};
 function _evRotOf(f,u){ var a=(f&&f.evRot)||[]; for(var i=0;i<a.length;i++) if(a[i]&&a[i].u===u) return +a[i].r||0; return 0; }
 function _rotCss(r){ return r?'transform:rotate('+r+'deg);':''; }
 async function _evRotStep(pid,u,step){
@@ -7651,13 +7655,14 @@ function _plPayPop(id){
   var h='<h3>✅ 결제 처리 <button class="close-x" onclick="closePopup2()">&times;</button></h3>';
   h+='<div style="font-size:13px;color:#475569;margin-bottom:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px"><b>'+esc(p.it||"")+'</b> · '+esc(p.vendorName||"")+' · '+(p.st==="contract"?"계약":"견적")+' '+fm(p.am)+'원<br>'+esc([p.expTp,p.expMid].filter(Boolean).join(" › "))+'</div>';
   h+='<div class="frow fr2"><div><label>결제일 *</label><input type="date" id="pyDt" value="'+today()+'"></div><div><label>실제 결제 금액(원) * <span style="font-size:11px;color:#64748b">계약과 달라도 돼요</span></label><input type="text" inputmode="numeric" id="pyAm" value="'+_cm(p.am)+'" oninput="this.value=_cm(this.value)" style="font-weight:700"></div></div>';
-  h+='<div class="frow fr2"><div><label>카드/통장</label><select id="pyCard" onchange="document.getElementById(\'pyPayM\').innerHTML=incPayOpts(this.value,\'\')">'+purCardOpts(p.card||"")+'</select></div><div><label>결제방법</label><select id="pyPayM">'+incPayOpts(p.card||"","")+'</select></div></div>';
+  h+='<div class="frow fr2"><div><label>카드/통장</label><select id="pyCard" onchange="document.getElementById(\'pyPayM\').innerHTML=incPayOpts(this.value,\'\');_acctToggle(\'py\')">'+purCardOpts(p.card||"")+'</select></div><div><label>결제방법</label><select id="pyPayM" onchange="_acctToggle(\'py\')">'+incPayOpts(p.card||"","")+'</select></div></div>';
+  h+='<input type="hidden" id="pyVendorName" value="'+esc(p.vendorName||"")+'">'+acctBoxHtml("py",{});
   _attReset("py"); _ATT["pytx"]=[]; _ATT_EX["pytx"]=[]; _ATT_DEL["pytx"]={};
   h+='<div style="font-weight:700;color:#334155;margin:10px 0 6px">📎 결제 증빙 <span style="font-weight:400;font-size:12px;color:#64748b">(지금 없으면 나중에 결제 내역에서 첨부)</span></div>';
   h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">'+_attSlotHtml("py",_attType("rc"))+_attSlotHtml("py",_attType("tx"))+'</div>';
   h+='<div style="font-size:12px;color:#64748b;margin-top:6px">결제 처리하면 이 건이 <b>💳 결제 내역</b>에 등록되고(통장 잔액에 반영), 계약 때 첨부한 견적서·사진도 같이 넘어가요. 품목을 나누려면 넘긴 뒤 결제 내역에서 [수정 → + 항목 추가] 하세요.</div>';
   h+='<div class="popStickyFoot" style="justify-content:flex-end"><button class="btn" style="background:#475569;color:#fff" onclick="closePopup2()">취소</button><button class="btn" style="background:#16a34a;color:#fff;font-weight:800;padding:10px 22px" onclick="_plPay(\''+esc(id)+'\')">✅ 결제 처리</button></div>';
-  openPopup2(h,520);
+  openPopup2(h,520); _acctToggle("py");
 }
 async function _plPay(id){
   var p=PLANS.filter(function(x){return x.id===id;})[0]; if(!p) return;
@@ -7675,6 +7680,7 @@ async function _plPay(id){
     payload.rc=await _attUpload("py","rc",_ar);
     var _tx=await _attUpload("py","tx",_ar);
     if(_tx.length||_isBankPay(payM)){ payload.taxTp="etax"; payload.taxAltRs=""; payload.taxDoc=_tx; }
+    if(_isXferPay(payM)){ Object.assign(payload,_acctRead("py")); var _bkf=await readFiles(document.getElementById("pyBk")); payload.bkDoc=_bkf.length?await uploadAll(_bkf,_ar,"통장사본"):[]; }
     showLoading("결제 내역으로 넘기는 중...");
     var r=await api("addPur",payload);
     if(!r||!r.ok){ hideLoading(); return toast("결제 내역 등록 실패: "+((r&&r.err)||""),true); }
@@ -7693,15 +7699,17 @@ var PUR_PMF="";   // 💳 결제방법 필터: "" | card | bank | cash | etc
 // 🔍 구매 검색 — 품목·거래처·분류·카드·결제방법·번호·날짜·금액, 띄어쓰기로 여러 단어(모두 포함)
 var PUR_Q="", _purQT=null, _purQC=false;
 var PUR_EVF="";   // 📎 빠진 증빙 필터: "" | any | pcDoc | ph | qtDoc | rc | taxDoc
-var _PUR_EVF_OPTS=[["","📎 증빙 — 전체"],["any","⚠ 증빙 하나라도 빠진 건"],["rc","🧾 영수증 없는 건"],["taxDoc","🧾 세금계산서 없는 건 (계좌이체·현금)"],["qtDoc","📄 견적·명세표 없는 건"],["ph","📷 물품사진 없는 건"],["pcDoc","🛒 상품캡처 없는 건"]];
+var _PUR_EVF_OPTS=[["","📎 증빙 — 전체"],["any","⚠ 증빙 하나라도 빠진 건"],["rc","🧾 영수증 없는 건"],["taxDoc","🧾 세금계산서 없는 건 (계좌이체·현금)"],["bkDoc","💳 통장사본 없는 건 (계좌이체)"],["payAcct","💳 받는 계좌 안 적은 건 (계좌이체)"],["qtDoc","📄 견적·명세표 없는 건"],["ph","📷 물품사진 없는 건"],["pcDoc","🛒 상품캡처 없는 건"]];
 function _purEvMiss(G,k){
   var f=G.items[0]||{}, pre=_isPreG(G), bank=_isBankPay(f.payM);
   var miss=function(fld){
     if(fld==="taxDoc") return !pre && bank && !(f.taxDoc||[]).length;   // 결제 끝난 계좌이체·현금만
+    if(fld==="bkDoc") return !pre && _isXferPay(f.payM) && !(f.bkDoc||[]).length;
+    if(fld==="payAcct") return _isXferPay(f.payM) && !f.payAcct;
     if(fld==="rc") return !pre && !_evCnt(f,"rc");                        // 결제 끝난 건만
     return !_evCnt(f,fld);
   };
-  if(k==="any") return ["rc","taxDoc","qtDoc","ph","pcDoc"].some(miss);
+  if(k==="any") return ["rc","taxDoc","bkDoc","qtDoc","ph","pcDoc"].some(miss);
   return miss(k);
 }
 function _purMatch(G,q){
@@ -7900,15 +7908,16 @@ function _purPayPop(inv){
   var p0=items[0];
   var h='<h3>✅ 결제 처리 <button class="close-x" onclick="closePopup2()">&times;</button></h3>';
   h+='<div style="font-size:13px;color:#475569;margin-bottom:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px">'+esc([p0.expTp,p0.expMid].filter(Boolean).join(" › "))+(p0.vendorName?' · '+esc(p0.vendorName):'')+' · 등록일 '+esc(p0.dt||"")+'</div>';
-  h+='<div class="frow fr2"><div><label>결제일 *</label><input type="date" id="ppDt" value="'+today()+'"></div><div><label>카드/통장</label><select id="ppCard" onchange="document.getElementById(\'ppPayM\').innerHTML=incPayOpts(this.value,\'\')">'+purCardOpts(p0.card||"")+'</select></div></div>';
-  h+='<div class="frow fr2"><div><label>결제방법</label><select id="ppPayM">'+incPayOpts(p0.card||"",p0.payM||"")+'</select></div><div></div></div>';
+  h+='<div class="frow fr2"><div><label>결제일 *</label><input type="date" id="ppDt" value="'+today()+'"></div><div><label>카드/통장</label><select id="ppCard" onchange="document.getElementById(\'ppPayM\').innerHTML=incPayOpts(this.value,\'\');_acctToggle(\'pp\')">'+purCardOpts(p0.card||"")+'</select></div></div>';
+  h+='<div class="frow fr2"><div><label>결제방법</label><select id="ppPayM" onchange="_acctToggle(\'pp\')">'+incPayOpts(p0.card||"",p0.payM||"")+'</select></div><div></div></div>';
+  h+='<input type="hidden" id="ppVendorName" value="'+esc(p0.vendorName||"")+'">'+acctBoxHtml("pp",p0);
   h+='<div style="font-weight:700;margin:8px 0 4px">실제 결제 금액 <span style="font-weight:400;font-size:12px;color:#64748b">(계약·견적과 달라도 돼요)</span></div>';
   items.forEach(function(it,i){ h+='<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span style="flex:1;font-size:13px">'+esc(it.it||"")+'</span><input type="text" inputmode="numeric" class="ppAm" data-id="'+esc(it.id)+'" value="'+_cm(it.tot)+'" oninput="this.value=_cm(this.value)" style="width:140px;text-align:right;font-weight:700"></div>'; });
   _attReset("pp"); _ATT["pptx"]=[]; _ATT_EX["pptx"]=[]; _ATT_DEL["pptx"]={};
   h+='<div style="font-weight:700;color:#334155;margin:10px 0 6px">📎 결제 증빙 <span style="font-weight:400;font-size:12px;color:#64748b">(지금 없으면 나중에 목록에서 첨부)</span></div>';
   h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">'+_attSlotHtml("pp",_attType("rc"))+_attSlotHtml("pp",_attType("tx"))+'</div>';
   h+='<div class="popStickyFoot" style="justify-content:flex-end"><button class="btn" style="background:#475569;color:#fff" onclick="closePopup2()">취소</button><button class="btn" style="background:#16a34a;color:#fff;font-weight:800;padding:10px 22px" onclick="_purPay(\''+esc(inv)+'\')">✅ 결제 처리</button></div>';
-  openPopup2(h,560);
+  openPopup2(h,560); _acctToggle("pp");
 }
 async function _purPay(inv){
   var _paidAt=(typeof now_==="function")?now_():new Date().toISOString();   // 결제 처리한 시각 → 결제일 안에서 이 순서로
@@ -7920,10 +7929,13 @@ async function _purPay(inv){
   try{
     var ar=items[0].ar||"";
     var rcN=await _attUpload("pp","rc",ar), txN=await _attUpload("pp","tx",ar);
+    var _acP=_isXferPay(payM)?_acctRead("pp"):null, bkN=[];
+    if(_acP){ var _bkf=await readFiles(document.getElementById("ppBk")); bkN=_bkf.length?await uploadAll(_bkf,ar,"통장사본"):[]; showLoading("결제 처리 중..."); }
     var tot=0;
     for(var i=0;i<items.length;i++){
       var it=items[i], am=ams[it.id]!=null?ams[it.id]:String(it.tot||"");
       var up={id:it.id, payState:"", ctDt:it.ctDt||it.dt||"", dt:dt, paidDt:dt, tot:am, card:card, payM:payM, ord:"", paidAt:_paidAt};
+      if(_acP){ Object.assign(up,_acP); if(i===0&&bkN.length) up.bkDoc=(it.bkDoc||[]).concat(bkN); }
       if(pn(it.qt)>0 && am!==String(it.tot)) up.un=String(Math.round(pn(am)/pn(it.qt)));
       if(i===0){ up.rc=(it.rc||[]).concat(rcN); if(txN.length||_isBankPay(payM)){ up.taxDoc=(it.taxDoc||[]).concat(txN); up.taxTp=it.taxTp||"etax"; } }
       var r=await api("updatePur",up);
@@ -8123,7 +8135,7 @@ async function _esgReview(inv,role,evt){
   items.forEach(function(x){ h+='<tr><td style="padding:5px 8px;border:1px solid #e2e8f0">'+esc(x.it||"")+'</td><td style="padding:5px 8px;border:1px solid #e2e8f0;text-align:right">'+esc(x.qt||"")+'</td><td style="padding:5px 8px;border:1px solid #e2e8f0;text-align:right">'+fm(x.un)+'</td><td style="padding:5px 8px;border:1px solid #e2e8f0;text-align:right;font-weight:700">'+fm(x.tot)+'</td></tr>'; });
   h+='</table>';
   // 증빙 자료
-  var ev=[["🛒 상품캡처","pcDoc"],["📷 물품사진","ph"],["📄 견적서","qtDoc"],["🧾 영수증","rc"],["📋 거래명세표","stDoc"],["🧾 세금계산서","taxDoc"]];
+  var ev=[["🛒 상품캡처","pcDoc"],["📷 물품사진","ph"],["📄 견적서","qtDoc"],["🧾 영수증","rc"],["📋 거래명세표","stDoc"],["🧾 세금계산서","taxDoc"],["💳 통장사본","bkDoc"]];
   var eh=''; ev.forEach(function(e){ (p0[e[1]]||[]).forEach(function(u,i){ eh+='<a href="'+esc(u)+'" target="_blank" style="display:inline-block;text-align:center;text-decoration:none;color:#334155;font-size:10px;margin:0 6px 6px 0"><img src="'+imgSrc(u)+'" style="width:84px;height:66px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;display:block;background:#fff">'+e[0]+((p0[e[1]]||[]).length>1?' '+(i+1):'')+'</a>'; }); });
   h+='<div style="font-weight:700;margin-bottom:4px">📎 증빙 자료</div><div style="margin-bottom:10px">'+(eh||'<span style="color:#94a3b8;font-size:13px">첨부된 증빙 없음</span>')+'</div>';
   var others=ESIG_ROLES.filter(function(r){return r!==role;}).map(function(r){ var s=(es.roles||{})[r], j=(es.rej||{})[r]; return r+" "+(s&&s.img?"✅ "+esc(s.nm||""):j?"↩ 반려":"·"); }).join(" &nbsp; ");
@@ -8314,6 +8326,7 @@ _esgLineLoad(); _esgStaffLoad();   // 결재선·실무자 불러오기 (실시�
 // ===== 🧾 계좌이체 증빙 — 보탬e: 계좌이체는 전자세금계산서 필수 / 강사료·원고료·행사보험은 대체 증빙(증서·수령증) =====
 var TAX_ALT_REASONS=["강사료","원고료","행사보험 (보험증서)","기타"];
 function _isBankPay(payM){ return /계좌이체|현금/.test(String(payM||"")); }
+function _isXferPay(payM){ return /계좌이체/.test(String(payM||"")); }   // 💳 통장사본은 계좌이체만 (현금은 X)
 function _payWord(payM){ return /현금/.test(String(payM||""))?"현금":"계좌이체"; }
 // px: 등록="p" / 수정="ep"
 function taxBoxHtml(px, p){
@@ -8338,11 +8351,42 @@ function taxBoxHtml(px, p){
   h+='<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">'+(!IS_MOBILE?'<button type="button" onclick="_pickFile(\''+px+'Tax\',\'any\')" style="background:#c2410c;color:#fff;border:none;border-radius:6px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer">📁 파일 선택 (사진·PDF)</button>':'')+'<button type="button" class="'+(IS_MOBILE?'':'_hideOnPc')+'" onclick="_pickFile(\''+px+'Tax\',\'img\')" style="background:#c2410c;color:#fff;border:none;border-radius:6px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer">🖼 사진·갤러리</button><button type="button" class="'+(IS_MOBILE?'':'_hideOnPc')+'" onclick="_pickFile(\''+px+'Tax\',\'pdf\')" style="background:#475569;color:#fff;border:none;border-radius:6px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer">📄 PDF 파일</button><span style="font-size:11px;color:#9a3412;align-self:center">※ 다시 고르면 앞에 고른 건 바뀌어요</span></div>';
   h+='<div id="'+px+'TaxPrev" style="display:flex;flex-wrap:wrap"></div>';
   h+='</div>';
+  return h+acctBoxHtml(px,p);
+}
+// 💳 계좌이체 — 받는 계좌(은행·계좌번호·예금주) + 통장사본 (보탬e 입력 항목)
+function acctBoxHtml(px, p){
+  p=p||{}; var bk=p.bkDoc||[], I='width:100%;padding:7px;border:1px solid #93c5fd;border-radius:6px;box-sizing:border-box';
+  var h='<div id="'+px+'AcctBox" style="display:none;background:#eff6ff;border:2px solid #60a5fa;border-radius:8px;padding:10px 12px;margin-bottom:12px">';
+  h+='<div style="font-weight:700;color:#1d4ed8;margin-bottom:8px">💳 받는 계좌 <span style="font-weight:400;font-size:12px;color:#1e40af">(보탬e: 계좌이체는 은행·계좌번호·예금주 + 통장사본 — 지금 없으면 나중에 수정에서 넣어도 돼요)</span></div>';
+  h+='<div style="display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:6px;margin-bottom:8px">';
+  h+='<div><label style="font-size:12px">은행</label><input type="text" id="'+px+'PayBank" list="_bankDL" value="'+esc(p.payBank||"")+'" placeholder="예: 농협" style="'+I+'"></div>';
+  h+='<div><label style="font-size:12px">계좌번호</label><input type="text" id="'+px+'PayAcct" value="'+esc(p.payAcct||"")+'" placeholder="숫자와 - 만" inputmode="numeric" style="'+I+'"></div>';
+  h+='<div><label style="font-size:12px">예금주</label><input type="text" id="'+px+'PayHolder" value="'+esc(p.payHolder||"")+'" style="'+I+'"></div></div>';
+  h+='<datalist id="_bankDL">'+["농협","국민","신한","우리","하나","기업","광주","전북","수협","새마을금고","신협","우체국","카카오뱅크","토스뱅크","케이뱅크","SC제일","부산","대구","경남"].map(function(b){return '<option value="'+b+'">';}).join('')+'</datalist>';
+  h+='<div id="'+px+'AcctHint" style="font-size:12px;color:#1e40af;margin-bottom:6px"></div>';
+  if(bk.length) h+='<div style="font-size:12px;color:#166534;margin-bottom:6px">✅ 이미 첨부된 통장사본 '+bk.length+'개 (추가하려면 아래에서 파일 선택)</div>';
+  h+='<label style="font-size:12px;color:#1e3a8a;font-weight:600">통장사본 <span style="font-weight:400;color:#1e40af">— 사진 또는 PDF</span></label>';
+  h+='<input type="file" id="'+px+'Bk" multiple accept="image/*,application/pdf" style="display:none" onchange="_attPrevInput(this,\''+px+'BkPrev\')">';
+  h+='<div style="margin-top:6px"><button type="button" onclick="_pickFile(\''+px+'Bk\',\'any\')" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer">📁 통장사본 선택</button></div>';
+  h+='<div id="'+px+'BkPrev" style="display:flex;flex-wrap:wrap"></div>';
+  h+='</div>';
   return h;
+}
+function _acctToggle(px){ var ab=document.getElementById(px+"AcctBox"); if(!ab) return; var on=_isXferPay((document.getElementById(px+"PayM")||{}).value); ab.style.display=on?"block":"none"; if(on) _acctFill(px); }
+function _acctRead(px){ var g=function(k){ return String((document.getElementById(px+k)||{}).value||"").trim(); }; return {payBank:g("PayBank"), payAcct:g("PayAcct").replace(/[^\d-]/g,""), payHolder:g("PayHolder")}; }
+// 같은 거래처 지난번 계좌 자동으로 채우기 (빈칸일 때만)
+function _acctFill(px){
+  var a=_acctRead(px), hint=document.getElementById(px+"AcctHint"); if(a.payBank||a.payAcct||a.payHolder){ if(hint) hint.textContent=""; return; }
+  var vn=String((document.getElementById(px+"VendorName")||{}).value||"").trim(); if(!vn){ if(hint) hint.textContent=""; return; }
+  var hit=null; (purs||[]).forEach(function(x){ if(x&&x.payAcct&&String(x.vendorName||"").trim()===vn&&(!hit||String(x.dt||"")>String(hit.dt||""))) hit=x; });
+  if(!hit){ if(hint) hint.textContent=""; return; }
+  [["PayBank","payBank"],["PayAcct","payAcct"],["PayHolder","payHolder"]].forEach(function(k){ var e=document.getElementById(px+k[0]); if(e) e.value=hit[k[1]]||""; });
+  if(hint) hint.textContent="↺ 「"+vn+"」 지난번 계좌로 채웠어요 — 다르면 고쳐 주세요";
 }
 function _taxToggle(px){
   var box=document.getElementById(px+"TaxBox"); if(!box) return;
   box.style.display=_isBankPay((document.getElementById(px+"PayM")||{}).value)?"block":"none";
+  var ab=document.getElementById(px+"AcctBox"); if(ab){ var on=_isXferPay((document.getElementById(px+"PayM")||{}).value); ab.style.display=on?"block":"none"; if(on) _acctFill(px); }
 }
 function _taxTpChg(px){
   var t=_taxRead(px);
@@ -8417,7 +8461,7 @@ function popPur(){
   h+='<div id="pVendorResults" style="margin-top:4px;max-height:180px;overflow:auto;display:none;border:1px solid #ddd;border-radius:6px;background:#fff"></div>';
   h+='<input type="hidden" id="pVendorId" value="">';
   h+='<div class="frow fr3" style="margin-top:8px">'+
-     '<div><label style="font-size:12px">상호</label><input type="text" id="pVendorName" placeholder="예: 가나다라마" style="width:100%;padding:7px;border:1px solid #ddd;border-radius:6px"></div>'+
+     '<div><label style="font-size:12px">상호</label><input type="text" id="pVendorName" onchange="_acctFill(\'p\')" placeholder="예: 가나다라마" style="width:100%;padding:7px;border:1px solid #ddd;border-radius:6px"></div>'+
      '<div><label style="font-size:12px">대표자</label><input type="text" id="pVendorCeo" placeholder="예: 김옥란" style="width:100%;padding:7px;border:1px solid #ddd;border-radius:6px"></div>'+
      '<div><label style="font-size:12px">주소</label><input type="text" id="pVendorAddr" placeholder="예: 광주광역시 ..." style="width:100%;padding:7px;border:1px solid #ddd;border-radius:6px"></div></div>';
   h+='</div>';
@@ -8974,6 +9018,8 @@ async function addP(){
   showLoading("저장 중...");
   var taxUrls=[];
   if(_isBankPay(_payM0)){ var taxFiles=await readFiles(_taxInp); taxUrls=taxFiles.length?await uploadAll(taxFiles,ar,"세금계산서"):[]; }
+  var _acc=_acctRead("p"), bkUrls=[];
+  if(_isXferPay(_payM0)){ var bkFiles=await readFiles(document.getElementById("pBk")); bkUrls=bkFiles.length?await uploadAll(bkFiles,ar,"통장사본"):[]; }
   var phUrls=await _attUpload("p","ph",ar), rcUrls=await _attUpload("p","rc",ar), pcUrls=await _attUpload("p","pc",ar), qdUrls=await _attUpload("p","qt",ar), stUrls=await _attUpload("p","st",ar);
   var invId="INV"+Date.now()+Math.floor(Math.random()*999);
   var payM=document.getElementById("pPayM")?document.getElementById("pPayM").value:"";
@@ -8996,6 +9042,7 @@ async function addP(){
     showLoading("저장 중 ("+(i+1)+"/"+items.length+")");
     var payload={dt:d,dtIni:dtIni,ar:ar,it:it.it,qt:_stripComma(it.qt),un:_stripComma(it.un),tot:_stripComma(it.tot),bi:it.bi,by:CID,ph:phUrls.slice(),rc:rcUrls.slice(),pcDoc:pcUrls.slice(),qtDoc:qdUrls.slice(),stDoc:stUrls.slice(),inv:invId,payM:payM,gwan:gwan,expTp:expTp,expMid:expMid,incTp:incTp,incSub:incSub,card:card,noMgmt:noMgmt,mgmtNo:firstMgmt||mgmtNo,vendorId:vendorId,vendorName:vendorName,vendorCeo:vendorCeo,vendorAddr:vendorAddr};
     if(_isBankPay(payM)){ payload.taxTp=_tax.tp; payload.taxAltRs=_tax.rs; payload.taxDoc=taxUrls.slice(); }
+    if(_isXferPay(payM)){ Object.assign(payload,_acc); payload.bkDoc=bkUrls.slice(); }
     if((document.getElementById("pPre")||{}).checked) payload.payState="pre";
     payload.vatTp=_vt; if(it.vatLine) payload.vatLine=true;
     var r=await api("addPur",payload);
@@ -9045,7 +9092,7 @@ function edPur(id){
     '<div id="epVendorResults" style="margin-top:4px;max-height:180px;overflow:auto;display:none;border:1px solid #ddd;border-radius:6px;background:#fff"></div>'+
     '<input type="hidden" id="epVendorId" value="'+esc(p.vendorId||"")+'">'+
     '<div class="frow fr3" style="margin-top:8px">'+
-     '<div><label style="font-size:12px">상호</label><input type="text" id="epVendorName" value="'+esc(p.vendorName||"")+'" style="width:100%;padding:7px;border:1px solid #ddd;border-radius:6px"></div>'+
+     '<div><label style="font-size:12px">상호</label><input type="text" id="epVendorName" onchange="_acctFill(\'ep\')" value="'+esc(p.vendorName||"")+'" style="width:100%;padding:7px;border:1px solid #ddd;border-radius:6px"></div>'+
      '<div><label style="font-size:12px">대표자</label><input type="text" id="epVendorCeo" value="'+esc(p.vendorCeo||"")+'" style="width:100%;padding:7px;border:1px solid #ddd;border-radius:6px"></div>'+
      '<div><label style="font-size:12px">주소</label><input type="text" id="epVendorAddr" value="'+esc(p.vendorAddr||"")+'" style="width:100%;padding:7px;border:1px solid #ddd;border-radius:6px"></div></div>'+
     '</div>'+
@@ -9190,12 +9237,14 @@ async function savePur(id){
   else if(!sh.dt) sh.dt=today();                          // 결제 완료인데 날짜 없으면 오늘
   if(_preChg){ sh.payState=_preNew?"pre":""; sh.paidDt=_preNew?"":sh.dt; sh.paidAt=_preNew?"":((typeof now_==="function")?now_():new Date().toISOString()); if(!_preNew) sh.ord=""; }
   if(_isBankPay(_payE)){ sh.taxTp=_taxE.tp; sh.taxAltRs=_taxE.rs; }
+  if(_isXferPay(_payE)) Object.assign(sh,_acctRead("ep"));
 
   showLoading("저장 중...");
   // 증빙 담는 물품 = 남는 물품 중 첫 번째 (원래 첫 물품을 빼면 증빙을 다음 물품으로 옮김)
   var _hold0=_attFirstItem(_old), holdId=rows.length?rows[0].id:null;
-  var EVF=ATT_TYPES.map(function(t){return t.fld;}).concat(["stDoc","taxDoc","signU","prtD","evRot"]);
-  var _taxU=[];
+  var EVF=ATT_TYPES.map(function(t){return t.fld;}).concat(["stDoc","taxDoc","bkDoc","signU","prtD","evRot"]);
+  var _taxU=[], _bkU=[], _bkInpE=document.getElementById("epBk");
+  if(_isXferPay(_payE) && _bkInpE && _bkInpE.files && _bkInpE.files.length){ var _bf=await readFiles(_bkInpE); _bkU=_bf.length?await uploadAll(_bf,_hold0.ar||"","통장사본"):[]; showLoading("저장 중..."); }
   if(_isBankPay(_payE) && _taxNew){ var _tf=await readFiles(_taxInpE); _taxU=_tf.length?await uploadAll(_tf,_hold0.ar||"","세금계산서"):[]; showLoading("저장 중..."); }
 
   var fail=0;
@@ -9206,6 +9255,7 @@ async function savePur(id){
     if(R.id===holdId){
       if(_hold0 && _hold0.id!==holdId) EVF.forEach(function(f){ if(_hold0[f]!=null) up[f]=_hold0[f]; });   // 증빙 옮기기
       if(_isBankPay(_payE)) up.taxDoc=((_hold0&&_hold0.taxDoc)||[]).concat(_taxU);
+      if(_bkU.length) up.bkDoc=((_hold0&&_hold0.bkDoc)||[]).concat(_bkU);
     }
     if(rows.length>1) showLoading("저장 중 ("+(ri+1)+"/"+rows.length+")");
     var r=await api("updatePur",up);
@@ -9516,11 +9566,12 @@ var _EV_PRINT_SETS=[
   ["tax","🧾 세금계산서만","한 장에 하나","#c2410c"],
   ["qt","📄 견적서·거래명세표만","견적서 따로 한 부 · 한 장에 하나","#4338ca"],
   ["rc","🧾 영수증만","한 장에 하나","#b45309"],
+  ["bk","💳 통장사본만","계좌이체 건 · 한 장에 하나","#1d4ed8"],
   ["photo4","📷 사진 — 한 장에 4개","물품사진·상품캡처 모아찍기","#0f766e"],
   ["photo2","📷 사진 — 한 장에 2개","물품사진·상품캡처 크게","#0f766e"],
   ["all","📎 전부 한 번에","문서는 한 장에 하나 + 사진은 한 장에 4개","#334155"]
 ];
-var _EV_DOC_KINDS=[["taxDoc","세금계산서"],["rc","영수증"],["qtDoc","견적서·거래명세표"],["stDoc","견적서·거래명세표"]];
+var _EV_DOC_KINDS=[["taxDoc","세금계산서"],["bkDoc","통장사본"],["rc","영수증"],["qtDoc","견적서·거래명세표"],["stDoc","견적서·거래명세표"]];
 var _EV_PHOTO_KINDS=[["ph","물품사진"],["pcDoc","상품캡처"]];
 function _evPrintBig(u){ var s=imgSrc(u); return s.indexOf("drive.google.com/thumbnail")>=0 ? s.replace(/sz=w\d+/,"sz=w2000") : s; }
 function _evPrintSel(){
@@ -9557,7 +9608,7 @@ function _evpRotInit(){
 }
 function _evPrint(invIds, set){
   set=set||"all";
-  var docKinds = set==="tax"?["taxDoc"] : set==="rc"?["rc"] : set==="qt"?["qtDoc","stDoc"] : set==="all"?["taxDoc","rc","qtDoc","stDoc"] : [];
+  var docKinds = set==="tax"?["taxDoc"] : set==="rc"?["rc"] : set==="bk"?["bkDoc"] : set==="qt"?["qtDoc","stDoc"] : set==="all"?["taxDoc","bkDoc","rc","qtDoc","stDoc"] : [];
   var photoOn = (set==="photo4"||set==="photo2"||set==="all"), perPage = set==="photo2"?2:4;
   var setLb=((_EV_PRINT_SETS.filter(function(o){return o[0]===set;})[0])||[])[1]||"";
   var groups={};
@@ -9614,7 +9665,7 @@ function _evPrint(invIds, set){
   w.document.open(); w.document.write(html); w.document.close();
 }
 // 📥 증빙 파일 받기 (ZIP) — 건마다 폴더, 폴더 안에 종류별 이름(영수증_1.jpg …). 돌려 둔 사진은 돌린 방향으로
-var _EV_ZIP_KINDS=[["taxDoc","세금계산서"],["rc","영수증"],["qtDoc","견적서"],["stDoc","거래명세표"],["ph","물품사진"],["pcDoc","상품캡처"]];
+var _EV_ZIP_KINDS=[["taxDoc","세금계산서"],["bkDoc","통장사본"],["rc","영수증"],["qtDoc","견적서"],["stDoc","거래명세표"],["ph","물품사진"],["pcDoc","상품캡처"]];
 function _zipSafe(t){ return String(t||"").replace(/[\\\/:*?"<>|\r\n\t]+/g,"_").replace(/\s+/g," ").trim().slice(0,60); }
 function _evFileUrl(u){
   var m=String(u||"").match(/[?&/]id=([^&]+)|\/d\/([^/=?]+)|\/file\/d\/([^/]+)/), id=m?(m[1]||m[2]||m[3]):"";
@@ -22230,7 +22281,7 @@ async function delAdm(uid){
 }
 
 // ===== 사진 첨부 =====
-function attStart(tp,id){ATT={t:tp,i:id};var f=document.getElementById("attF");var doc=(tp=="tax"||tp=="qt"||tp=="st"||tp=="rc"||tp=="pc");
+function attStart(tp,id){ATT={t:tp,i:id};var f=document.getElementById("attF");var doc=(tp=="tax"||tp=="qt"||tp=="st"||tp=="rc"||tp=="pc"||tp=="bk");
   if(doc&&IS_MOBILE){ openPopup2('<h3>첨부 방법 <button class="close-x" onclick="closePopup2()">&times;</button></h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" onclick="closePopup2();_pickFile(\'attF\',\'img\')" style="background:#334155;color:#fff;border:none;border-radius:10px;padding:18px 8px;font-size:15px;font-weight:700">🖼 사진·갤러리<div style="font-size:11px;font-weight:400;margin-top:3px">여러 장 골라 넣기</div></button><button type="button" onclick="closePopup2();_pickFile(\'attF\',\'pdf\')" style="background:#475569;color:#fff;border:none;border-radius:10px;padding:18px 8px;font-size:15px;font-weight:700">📄 PDF 파일<div style="font-size:11px;font-weight:400;margin-top:3px">세금계산서·견적서 PDF</div></button></div>',420); return; }
   f.accept=doc?"image/*,application/pdf":"image/*";f.click()}
 async function doAttach(inp){
@@ -22242,7 +22293,7 @@ async function doAttach(inp){
   ar=item.ar||"";
   showLoading("사진 업로드...");
   var files=await readFiles(inp);
-  var type=tp=="act"?"활동사진":tp=="rc"?"영수증":tp=="tax"?"세금계산서":tp=="qt"?"견적서":tp=="st"?"거래명세표":tp=="pc"?"상품캡처":"물품사진";
+  var type=tp=="act"?"활동사진":tp=="rc"?"영수증":tp=="tax"?"세금계산서":tp=="qt"?"견적서":tp=="st"?"거래명세표":tp=="pc"?"상품캡처":tp=="bk"?"통장사본":"물품사진";
   var urls=await uploadAll(files,ar,type);
   if(urls.length){
     if(tp=="act"){
@@ -22250,10 +22301,10 @@ async function doAttach(inp){
       var r=await api("updateAct",{id:id,ph:newPh});
       if(r.ok){item.ph=newPh;toast("사진 "+urls.length+"장 첨부");}
       else toast(r.err,true);
-    } else if(tp=="qt"||tp=="st"||tp=="pc"){
-      var fk=tp=="qt"?"qtDoc":tp=="pc"?"pcDoc":"stDoc", nv=(item[fk]||[]).concat(urls), o={id:id}; o[fk]=nv;
+    } else if(tp=="qt"||tp=="st"||tp=="pc"||tp=="bk"){
+      var fk=tp=="qt"?"qtDoc":tp=="pc"?"pcDoc":tp=="bk"?"bkDoc":"stDoc", nv=(item[fk]||[]).concat(urls), o={id:id}; o[fk]=nv;
       var r=await api("updatePur",o);
-      if(r.ok){item[fk]=nv;toast((tp=="qt"?"📄 견적서 ":tp=="pc"?"🛒 상품캡처 ":"📋 거래명세표 ")+urls.length+"개 첨부");}
+      if(r.ok){item[fk]=nv;toast((tp=="qt"?"📄 견적서 ":tp=="pc"?"🛒 상품캡처 ":tp=="bk"?"💳 통장사본 ":"📋 거래명세표 ")+urls.length+"개 첨부");}
       else toast(r.err,true);
     } else if(tp=="tax"){
       var newTx=(item.taxDoc||[]).concat(urls);
@@ -22280,7 +22331,7 @@ async function delPh(tp,id,idx){
   if(tp=="act"){for(var i=0;i<acts.length;i++)if(acts[i].id==id){item=acts[i];break}}
   else{for(var i=0;i<purs.length;i++)if(purs[i].id==id){item=purs[i];break}}
   if(!item)return;
-  var arr=tp=="rc"?(item.rc||[]):tp=="tax"?(item.taxDoc||[]):tp=="qt"?(item.qtDoc||[]):tp=="st"?(item.stDoc||[]):tp=="pc"?(item.pcDoc||[]):(item.ph||[]);
+  var arr=tp=="rc"?(item.rc||[]):tp=="tax"?(item.taxDoc||[]):tp=="qt"?(item.qtDoc||[]):tp=="st"?(item.stDoc||[]):tp=="pc"?(item.pcDoc||[]):tp=="bk"?(item.bkDoc||[]):(item.ph||[]);
   var url=arr[idx];
   showLoading("삭제 중...");
   await api("deletePhoto",{url:url});
@@ -22292,6 +22343,7 @@ async function delPh(tp,id,idx){
   else if(tp=="qt"){item.qtDoc=arr;r=await api("updatePur",{id:id,qtDoc:arr});}
   else if(tp=="st"){item.stDoc=arr;r=await api("updatePur",{id:id,stDoc:arr});}
   else if(tp=="pc"){item.pcDoc=arr;r=await api("updatePur",{id:id,pcDoc:arr});}
+  else if(tp=="bk"){item.bkDoc=arr;r=await api("updatePur",{id:id,bkDoc:arr});}
   else r=await api("updatePur",{id:id,ph:arr});
   hideLoading();
   if(!r.ok){toast(r.err,true);return}
