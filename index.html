@@ -9534,7 +9534,8 @@ function _evPrintAsk(ids){
   window._EVP_IDS=ids;
   var h='<h3>📎 증빙 출력 — 명세서 '+ids.length+'건 <button class="close-x" onclick="closePopup2()">&times;</button></h3><div style="display:grid;gap:8px">';
   _EV_PRINT_SETS.forEach(function(o){ h+='<button type="button" onclick="closePopup2();_evPrint(window._EVP_IDS,\''+o[0]+'\')" style="background:'+o[3]+';color:#fff;border:none;border-radius:8px;padding:12px 14px;font-size:16px;font-weight:800;cursor:pointer;text-align:left">'+o[1]+(o[2]?'<div style="font-size:12px;font-weight:500;margin-top:2px;opacity:.9">'+o[2]+'</div>':'')+'</button>'; });
-  h+='</div>';
+  h+='<button type="button" onclick="closePopup2();_evZip(window._EVP_IDS)" style="background:#15803d;color:#fff;border:none;border-radius:8px;padding:12px 14px;font-size:16px;font-weight:800;cursor:pointer;text-align:left">📥 파일로 받기 (압축)<div style="font-size:12px;font-weight:500;margin-top:2px;opacity:.9">올린 증빙 원본을 명세서별 폴더로</div></button>';
+  h+='</div><div style="font-size:12px;color:#64748b;margin-top:10px">출력 창 위 「🙈 내역 빼고 사진만」을 누르면 사진 밑·위 내역 글씨 없이 뽑혀요</div>';
   openPopup2(h,420);
 }
 // 출력 창: 사진 누르면 90°씩 회전 (돌린 그대로 인쇄)
@@ -9602,9 +9603,10 @@ function _evPrint(invIds, set){
     +'.gc img{max-width:100%;max-height:100%;min-height:0;flex:1;object-fit:contain}.gl{font-size:10px;color:#64748b;flex:none}.gt{font-size:14px;font-weight:700;color:#0f172a;flex:none;text-align:center;padding-top:2mm;border-top:1px solid #cbd5e1;width:100%}.evc{flex:none;font-size:15px;font-weight:700;text-align:center;padding:3mm 0 1mm;border-top:1px solid #94a3b8}'
     +'.evx{font-size:12px;color:#b91c1c;word-break:break-all;padding:12px}'
     +'.miss{max-width:190mm;margin:12px auto;background:#fff7ed;border:1px solid #fdba74;border-radius:6px;padding:10px 14px;font-size:13px;color:#9a3412}'
+    +'.bare .evh>div,.bare .gt,.bare .gl,.bare .evc{display:none}'
     +'@media print{body{background:#fff}.bar,.miss{display:none}.evp{margin:0;width:210mm;height:296mm;padding:10mm}}';
   var html='<!doctype html><html><head><meta charset="utf-8"><title>&#8203;</title><style>'+css+'</style></head><body>'
-    +'<div class="bar"><button onclick="window.print()">🖨️ 인쇄 / PDF 저장</button><span><b>'+esc(setLb)+'</b> · 명세서 '+list.length+'건 · '+pages.length+'쪽 (파일 '+nImg+'개)</span><span style="background:#f59e0b;color:#111;font-weight:800;padding:4px 10px;border-radius:6px">🔄 옆으로 찍은 사진은 누르면 90°씩 돌아가요</span><span style="font-size:12px;opacity:.8">PDF 증빙은 첫 장만 나와요 — 여러 장이면 원본에서 따로 인쇄</span></div>'
+    +'<div class="bar"><button onclick="window.print()">🖨️ 인쇄 / PDF 저장</button><button onclick="document.body.classList.toggle(\'bare\');this.textContent=document.body.classList.contains(\'bare\')?\'📝 내역 다시 보이기\':\'🙈 내역 빼고 사진만\';window.dispatchEvent(new Event(\'afterprint\'))" style="background:#7c3aed">🙈 내역 빼고 사진만</button><button onclick="opener&&opener._evZip?opener._evZip(\''+invIds.join(",")+'\'.split(\',\')):alert(\'원래 창이 닫혀서 못 받아요\')" style="background:#15803d">📥 파일로 받기</button><span><b>'+esc(setLb)+'</b> · 명세서 '+list.length+'건 · '+pages.length+'쪽 (파일 '+nImg+'개)</span><span style="background:#f59e0b;color:#111;font-weight:800;padding:4px 10px;border-radius:6px">🔄 옆으로 찍은 사진은 누르면 90°씩 돌아가요</span><span style="font-size:12px;opacity:.8">PDF 증빙은 첫 장만 나와요 — 여러 장이면 원본에서 따로 인쇄</span></div>'
     +(noEv.length?'<div class="miss">⚠ 해당 증빙이 없는 건 '+noEv.length+'건 (출력 안 됨):<br>'+noEv.join('<br>')+'</div>':'')
     +pages.join('')+'<script>('+_evpRotInit.toString()+')();<\/script></body></html>';
   var w=window.open("","_blank","width=900,height=1100");
@@ -15134,7 +15136,8 @@ function _bkEvPrintAsk(scope){
   h+='<div style="font-size:14px;margin-bottom:10px">'+esc(_bkEvPrintLabel(scope))+' · 증빙 붙은 거래 <b>'+L.filter(function(t){ return (t.ev||[]).length; }).length+'건</b> · 파일 <b>'+n+'개</b></div><div style="display:grid;gap:8px">';
   [[1,"📄 한 장에 1개","영수증·세금계산서 크게","#b45309"],[2,"📷 한 장에 2개","엑셀 증빙자료 2칸 양식처럼","#0f766e"],[4,"📷 한 장에 4개","엑셀 증빙자료 4칸 양식처럼","#1d4ed8"]].forEach(function(o){
     h+='<button type="button" onclick="closePopup2();_bkEvPrint('+o[0]+')" style="background:'+o[3]+';color:#fff;border:none;border-radius:8px;padding:12px 14px;font-size:16px;font-weight:800;cursor:pointer;text-align:left">'+o[1]+'<div style="font-size:12px;font-weight:500;margin-top:2px;opacity:.9">'+o[2]+'</div></button>'; });
-  h+='</div><div style="font-size:12px;color:#64748b;margin-top:10px">사진 밑 제목은 각 거래 📎 창의 「✎ 제목」에서 넣어요 (안 넣으면 거래 내용·적요가 들어가요)</div>';
+  h+='<button type="button" onclick="closePopup2();_bkEvZip()" style="background:#15803d;color:#fff;border:none;border-radius:8px;padding:12px 14px;font-size:16px;font-weight:800;cursor:pointer;text-align:left">📥 사진 파일로 받기 (압축)<div style="font-size:12px;font-weight:500;margin-top:2px;opacity:.9">원본 사진을 날짜·제목·금액 이름으로 한 번에</div></button>';
+  h+='</div><div style="font-size:12px;color:#64748b;margin-top:10px">출력 창 위 「🙈 내역 빼고 사진만」을 누르면 사진 밑 글씨 없이 뽑혀요 · 사진 밑 제목은 각 거래 📎 창의 「✎ 제목」에서 넣어요 (안 넣으면 거래 내용·적요가 들어가요)</div>';
   openPopup2(h,420);
 }
 function _bkEvPrintLabel(scope){ if(scope==="pick") return "고른 거래 "+Object.keys(BK_PICK).length+"건"; if(scope==="sum") return _bkPeriodLabel()+(BK_BIG?" · "+BK_BIG:""); var a=_bkAcct(scope)||{}; return (a.nm||"")+" · "+_bkAcctPerLabel(); }
@@ -15172,13 +15175,41 @@ function _bkEvPrint(per){
     +'.gt{font-size:15px;font-weight:800;color:#0f172a;flex:none;text-align:center;padding-top:2mm;border-top:1px solid #94a3b8;width:100%}'
     +'.evx{font-size:12px;color:#b91c1c;word-break:break-all;padding:12px}'
     +'.miss{max-width:190mm;margin:12px auto;background:#fff7ed;border:1px solid #fdba74;border-radius:6px;padding:10px 14px;font-size:13px;color:#9a3412}'
+    +'.bare .evh>div,.bare .gt,.bare .gl,.bare .evc{display:none}'
     +'@media print{body{background:#fff}.bar,.miss{display:none}.evp{margin:0;width:210mm;height:296mm;padding:10mm}}';
   var html='<!doctype html><html><head><meta charset="utf-8"><title>&#8203;</title><style>'+css+'</style></head><body>'
-    +'<div class="bar"><button onclick="window.print()">🖨️ 인쇄 / PDF 저장</button><span><b>증빙자료</b> · '+esc(title)+' · '+pages.length+'쪽 (파일 '+cells.length+'개)</span><span style="background:#f59e0b;color:#111;font-weight:800;padding:4px 10px;border-radius:6px">🔄 옆으로 찍은 사진은 누르면 90°씩 돌아가요</span></div>'
+    +'<div class="bar"><button onclick="window.print()">🖨️ 인쇄 / PDF 저장</button><button onclick="document.body.classList.toggle(\'bare\');this.textContent=document.body.classList.contains(\'bare\')?\'📝 내역 다시 보이기\':\'🙈 내역 빼고 사진만\';window.dispatchEvent(new Event(\'afterprint\'))" style="background:#7c3aed">🙈 내역 빼고 사진만</button><button onclick="opener&&opener._bkEvZip?opener._bkEvZip():alert(\'원래 창이 닫혀서 못 받아요\')" style="background:#15803d">📥 사진 파일로 받기</button><span><b>증빙자료</b> · '+esc(title)+' · '+pages.length+'쪽 (파일 '+cells.length+'개)</span><span style="background:#f59e0b;color:#111;font-weight:800;padding:4px 10px;border-radius:6px">🔄 옆으로 찍은 사진은 누르면 90°씩 돌아가요</span></div>'
     +(miss.length?'<div class="miss">⚠ 증빙이 없는 출금 '+miss.length+'건 (출력 안 됨):<br>'+miss.join('<br>')+'</div>':'')
     +pages.join('')+'<script>('+_evpRotInit.toString().replace('querySelector(".gl")','querySelector(".gl,.gt")')+')();<\/script></body></html>';
   var w=window.open("","_blank","width=900,height=1100"); if(!w){ toast("팝업이 막혔어요 — 팝업 허용 후 다시",true); return; }
   w.document.open(); w.document.write(html); w.document.close();
+}
+// 📥 입출금 증빙 사진을 파일로 (ZIP) — 이름 = 번호_날짜_제목_금액
+async function _bkEvZip(){
+  if(typeof JSZip==="undefined"){ toast("압축 도구 불러오는 중… 잠시 후 다시 눌러주세요",true); return; }
+  var scope=window._BKEVP, L=_bkEvPrintTx(scope), jobs=[], n=0;
+  L.forEach(function(t){ var amt=Number(t.out)?"출금 "+fm(t.out):"입금 "+fm(t.inA);
+    (t.ev||[]).forEach(function(e,i){ n++; jobs.push({u:e.u, rot:e.r||0, base:_zipSafe([String(n).padStart(3,"0"), String(t.dt).slice(0,10), e.c||t.desc||t.nm||"", amt+"원"].join("_"))}); }); });
+  if(!jobs.length){ toast("받을 증빙 사진이 없어요",true); return; }
+  var zip=new JSZip(), ok=0, fail=[];
+  for(var i=0;i<jobs.length;i++){ var j=jobs[i];
+    showLoading("증빙 파일 받는 중 ("+(i+1)+"/"+jobs.length+")");
+    try{
+      var res=await fetch(_evFileUrl(j.u)); if(!res.ok) throw new Error(res.status);
+      var blob=await res.blob(), ct=(blob.type||"").toLowerCase();
+      var ext=ct.indexOf("png")>=0?"png":ct.indexOf("pdf")>=0?"pdf":ct.indexOf("gif")>=0?"gif":ct.indexOf("webp")>=0?"webp":"jpg";
+      if(j.rot && /^image\//.test(ct)){ var du=await _blobToDataUrl(blob); du=await _rotDataUrl(du,j.rot); blob=await (await fetch(du)).blob(); ext=/^data:image\/png/.test(du)?"png":"jpg"; }
+      zip.file(j.base+"."+ext, new Uint8Array(await blob.arrayBuffer())); ok++;
+    }catch(e){ fail.push(j.base+" — "+j.u); }
+  }
+  if(fail.length) zip.file("_못받은_파일.txt", "아래 파일은 받지 못했어요. 시스템에서 눌러 원본을 직접 열어 주세요.\r\n\r\n"+fail.join("\r\n"));
+  showLoading("압축 파일 만드는 중...");
+  try{
+    var out=new Blob([await zip.generateAsync({type:"uint8array"})],{type:"application/zip"});
+    var a=document.createElement("a"); a.href=URL.createObjectURL(out); a.download=(typeof SYS_NAME!=="undefined"&&SYS_NAME?_zipSafe(SYS_NAME)+"_":"")+"입출금증빙_"+_zipSafe(_bkEvPrintLabel(scope))+"_"+today().replace(/-/g,"")+".zip";
+    document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },3000);
+    hideLoading(); toast("📥 사진 "+ok+"개 받음"+(fail.length?" (못 받은 "+fail.length+"개는 압축 안 _못받은_파일.txt 확인)":""), !!fail.length);
+  }catch(e){ hideLoading(); toast("압축 실패: "+(e.message||e),true); }
 }
 // ── 📋 예산안 · 🏛 총회 자료 ──
 //   /main/BankBudget/{예산연도} = { carry, inc:{대분류:{amt,memo}}, exp:{대분류:{amt,memo}} }
