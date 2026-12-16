@@ -22370,13 +22370,26 @@ function expAct(){
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(fa.map(function(a,i){return{No:i+1,날짜:a.dt,부서:a.ar,유형:a.tp,인원:a.ppl,수거량:a.bag,장소:a.loc||"",비고:a.nt,등록자:a.by||""}})),"활동일지");
   XLSX.writeFile(wb,"활동일지_"+today().replace(/-/g,"")+".xlsx");toast("활동일지 다운로드");
 }
+// 📤 내보내기 대상: 고른 게 있으면 고른 것만, 아니면 지금 화면(필터) 그대로
+function _purExpSet(){
+  var sel=(typeof PUR_SEL==="object"&&PUR_SEL)?Object.keys(PUR_SEL).filter(function(k){return PUR_SEL[k];}):[];
+  if(sel.length) return {ids:sel, how:"고른 "+sel.length+"건"};
+  if(Array.isArray(window._PUR_VIS)) return {ids:window._PUR_VIS, how:"지금 화면에 보이는 것 (필터 그대로)"};
+  return null;
+}
+function _purExpList(){
+  var S=_purExpSet();
+  if(S){ var m={}; S.ids.forEach(function(k){ m[k]=1; }); return purs.filter(function(p){ return m[p.inv||p.id]; }); }
+  var af=isA()?(FILT=="전체"?null:FILT):myar();
+  return af?purs.filter(function(p){return p.ar==af}):purs;
+}
 function expPur(){
   if(typeof XLSX=="undefined"){toast("엑셀 라이브러리 로딩중",true);return}
-  var af=isA()?(FILT=="전체"?null:FILT):myar();
-  var fp=af?purs.filter(function(p){return p.ar==af}):purs;
+  var fp=_purExpList(), _S=_purExpSet();
   var c={}; _PM_KINDS.forEach(function(k){ c[k[0]]=0; }); fp.forEach(function(p){ c[_pmKind(p.payM)]++; });
   var btn=function(m,lb,bg,sub){ return '<button onclick="closePopup();_expPurDo(\''+m+'\')" style="display:block;width:100%;text-align:left;border:none;border-radius:8px;padding:11px 14px;margin-bottom:8px;font-size:15px;font-weight:800;cursor:pointer;background:'+bg+';color:#fff">'+lb+(sub?'<span style="font-weight:600;font-size:12px;opacity:.9"> '+sub+'</span>':'')+'</button>'; };
   var h='<h3>엑셀 내보내기 <button class="close-x" onclick="closePopup()">&times;</button></h3>';
+  h+='<div style="background:#ecfeff;border:1px solid #67e8f9;border-radius:8px;padding:7px 10px;font-size:13px;margin-bottom:8px">📋 내보낼 것: <b>'+(_S?_S.how:"전체")+'</b> · '+fp.length+'줄</div>';
   h+='<div class="mut" style="font-size:13px;margin-bottom:10px">결제방법별로 나눠서 뽑을 수 있어요. 시트마다 맨 아래 합계 줄이 들어가요.</div>';
   h+=btn("split","📗 한 파일에 시트로 나눠서","#0f766e","(전체 · 카드 · 계좌이체 · 현금 시트)");
   _PM_KINDS.forEach(function(k){ if(!c[k[0]]) return; h+=btn(k[0],k[1]+"만",k[2],c[k[0]]+"줄"); });
@@ -22387,8 +22400,7 @@ function expPur(){
 function _xn(v){ if(v===""||v==null) return ""; var n=Number(String(v).replace(/[^\d.\-]/g,"")); return isNaN(n)?String(v):n; }
 function _expPurDo(mode){
   if(typeof XLSX=="undefined"){toast("엑셀 라이브러리 로딩중",true);return}
-  var af=isA()?(FILT=="전체"?null:FILT):myar();
-  var fp=(af?purs.filter(function(p){return p.ar==af}):purs).slice().sort(function(x,y){ return String(normD(x.dt)||"9999").localeCompare(String(normD(y.dt)||"9999")); });
+  var fp=_purExpList().slice().sort(function(x,y){ return String(normD(x.dt)||"9999").localeCompare(String(normD(y.dt)||"9999")); });
   var toRows=function(list){
     var tot=0;
     var preT=0, rows=list.map(function(p,i){ if(typeof _isPre==="function"&&_isPre(p)) preT+=_xn(p.tot); else tot+=_xn(p.tot); var o={No:i+1,구매일:p.dt,부서:p.ar,물품명:p.it,수량:_xn(p.qt),"단가(원)":_xn(p.un),"합계(원)":_xn(p.tot),세출대분류:p.expTp||"",세출중분류:p.expMid||"","카드/계좌":p.card||"",결제방법:p.payM||"",거래처:p.vendor||"",비목:bn(p.bi),결제수단:payN(p.payM)||"",은행명:p.payBank||"",계좌번호:p.payAcct||"",예금주:p.payHolder||"",등록자:p.by||"",명세서ID:p.inv||p.id,결의서발행일:p.prtD||"",결의서상태:p.signU?"서명완료":(p.prtD?"발행":"미발행"),서명본URL:p.signU||""}; o["결제상태"]=(typeof _isPre==="function"&&_isPre(p))?"결제 전":"결제 완료"; return o; });
