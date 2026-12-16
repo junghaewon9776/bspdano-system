@@ -22355,7 +22355,7 @@ function expAll(){
   if(typeof XLSX=="undefined"){toast("엑셀 라이브러리 로딩중",true);return}
   var wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(acts.map(function(a,i){return{No:i+1,날짜:a.dt,부서:a.ar,유형:a.tp,인원:a.ppl,수거량:a.bag,장소:a.loc||"",비고:a.nt,사진:(a.ph||[]).length>0?"O":"X",등록자:a.by||""}})),"활동일지");
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(purs.map(function(p,i){return{No:i+1,구매일:p.dt,부서:p.ar,물품명:p.it,수량:p.qt,"단가(원)":p.un,"합계(원)":p.tot,비목:bn(p.bi),결제수단:payN(p.payM)||"",물품사진:(p.ph||[]).length>0?"O":"X",영수증:(p.rc||[]).length>0?"O":"X",등록자:p.by||"",명세서ID:p.inv||p.id,결의서발행일:p.prtD||"",결의서상태:p.signU?"서명완료":(p.prtD?"발행":"미발행"),서명본URL:p.signU||""}})),"물품구매");
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(purs.map(function(p,i){return{No:i+1,구매일:p.dt,부서:p.ar,물품명:p.it,수량:p.qt,"단가(원)":p.un,"합계(원)":p.tot,비목:bn(p.bi),결제수단:payN(p.payM)||"",은행명:p.payBank||"",계좌번호:p.payAcct||"",예금주:p.payHolder||"",물품사진:(p.ph||[]).length>0?"O":"X",영수증:(p.rc||[]).length>0?"O":"X",등록자:p.by||"",명세서ID:p.inv||p.id,결의서발행일:p.prtD||"",결의서상태:p.signU?"서명완료":(p.prtD?"발행":"미발행"),서명본URL:p.signU||""}})),"물품구매");
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(exps.map(function(e,i){return{No:i+1,날짜:e.dt,부서:e.ar||"공통",비목:bn(e.bi),"금액(원)":e.am,적요:e.ds,결제수단:payN(e.payM)||""}})),"지출내역");
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(mems.map(function(m,i){return{No:i+1,부서:m.ar,이름:m.nm,직위:m.ld?LBL.leader:LBL.member,연락처:m.tel,생년월일:m.bd}})),"인원관리");
   if(pays.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(pays.map(function(p,i){var b=payBal(p.id);return{No:i+1,이름:p.nm,종류:p.tp,끝4자리:p.no4||"",이월액:b.op,입금:b.dep,지출:b.sp,현재잔액:b.bal,비고:p.nt||""}})),"결제수단");
@@ -22391,7 +22391,7 @@ function _expPurDo(mode){
   var fp=(af?purs.filter(function(p){return p.ar==af}):purs).slice().sort(function(x,y){ return String(normD(x.dt)||"9999").localeCompare(String(normD(y.dt)||"9999")); });
   var toRows=function(list){
     var tot=0;
-    var preT=0, rows=list.map(function(p,i){ if(typeof _isPre==="function"&&_isPre(p)) preT+=_xn(p.tot); else tot+=_xn(p.tot); var o={No:i+1,구매일:p.dt,부서:p.ar,물품명:p.it,수량:_xn(p.qt),"단가(원)":_xn(p.un),"합계(원)":_xn(p.tot),세출대분류:p.expTp||"",세출중분류:p.expMid||"","카드/계좌":p.card||"",결제방법:p.payM||"",거래처:p.vendor||"",비목:bn(p.bi),결제수단:payN(p.payM)||"",등록자:p.by||"",명세서ID:p.inv||p.id,결의서발행일:p.prtD||"",결의서상태:p.signU?"서명완료":(p.prtD?"발행":"미발행"),서명본URL:p.signU||""}; o["결제상태"]=(typeof _isPre==="function"&&_isPre(p))?"결제 전":"결제 완료"; return o; });
+    var preT=0, rows=list.map(function(p,i){ if(typeof _isPre==="function"&&_isPre(p)) preT+=_xn(p.tot); else tot+=_xn(p.tot); var o={No:i+1,구매일:p.dt,부서:p.ar,물품명:p.it,수량:_xn(p.qt),"단가(원)":_xn(p.un),"합계(원)":_xn(p.tot),세출대분류:p.expTp||"",세출중분류:p.expMid||"","카드/계좌":p.card||"",결제방법:p.payM||"",거래처:p.vendor||"",비목:bn(p.bi),결제수단:payN(p.payM)||"",은행명:p.payBank||"",계좌번호:p.payAcct||"",예금주:p.payHolder||"",등록자:p.by||"",명세서ID:p.inv||p.id,결의서발행일:p.prtD||"",결의서상태:p.signU?"서명완료":(p.prtD?"발행":"미발행"),서명본URL:p.signU||""}; o["결제상태"]=(typeof _isPre==="function"&&_isPre(p))?"결제 전":"결제 완료"; return o; });
     if(rows.length){ var t={No:"합계(결제 완료)"}; t["합계(원)"]=tot; rows.push(t); if(preT){ var t2={No:"결제 전(따로)"}; t2["합계(원)"]=preT; rows.push(t2); } }
     return rows;
   };
@@ -23198,7 +23198,8 @@ async function doImp(inp){
           var _card=String(x["카드/계좌"]||x["카드"]||x["계좌"]||"").trim();
           var _payM=String(x["결제방법"]||"").trim();
           var _vendor=String(x["거래처"]||x["지급처"]||"").trim();
-          return {dt:String(_dt),ar:String(x["부서"]||""),it:String(x["물품명"]||""),qt:String(_qt),un:String(_un),tot:String(_tot),expTp:_expTp,expMid:_expMid,card:_card,payM:_payM,vendor:_vendor,bi:bi||(BG[0]?BG[0].id:"B5"),ph:[],rc:[],by:String(x["등록자"]||CID),prtD:String(x["결의서발행일"]||""),inv:inv};
+          var _pb=String(x["은행명"]||x["은행"]||"").trim(), _pa=String(x["계좌번호"]||"").trim(), _ph=String(x["예금주"]||"").trim();
+          return {payBank:_pb,payAcct:_pa,payHolder:_ph,dt:String(_dt),ar:String(x["부서"]||""),it:String(x["물품명"]||""),qt:String(_qt),un:String(_un),tot:String(_tot),expTp:_expTp,expMid:_expMid,card:_card,payM:_payM,vendor:_vendor,bi:bi||(BG[0]?BG[0].id:"B5"),ph:[],rc:[],by:String(x["등록자"]||CID),prtD:String(x["결의서발행일"]||""),inv:inv};
         });
         if(pRows.length){
           showLoading("물품구매 "+pRows.length+"건 일괄 저장중...");
