@@ -150,6 +150,17 @@ label{display:block;font-size:10px;color:#999;margin-bottom:3px}
 
 .popup{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:900;align-items:center;justify-content:center;padding:16px}
 .popup.show{display:flex}
+#sideView{position:fixed;z-index:2500;top:0;left:0;bottom:0;width:48vw;background:#1e293b;display:flex;flex-direction:column;box-shadow:4px 0 24px rgba(0,0,0,.35)}
+#sideView .svBar{display:flex;gap:6px;align-items:center;padding:8px 10px;background:#0f172a;color:#fff;flex-wrap:wrap}
+#sideView .svBar b{flex:1;font-size:14px;min-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sideView .svBar button,#sideView .svBar a{background:#2563eb;color:#fff;border:none;border-radius:6px;padding:6px 10px;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none}
+#sideView .svBar .svX{background:#dc2626}
+#sideView .svBody{flex:1;overflow:auto;background:#334155;text-align:center}
+#sideView .svBody img{display:block;margin:0 auto;transform-origin:center center;background:#fff}
+#sideView .svBody iframe{width:100%;height:100%;border:0;background:#fff}
+body.sv-on .popup{padding-left:calc(48vw + 16px)}
+._svTh{width:72px;height:56px;object-fit:cover;object-position:top;border-radius:6px;border:2px solid #60a5fa;cursor:zoom-in;margin:4px 6px 0 0;vertical-align:top;background:#fff}
+@media(max-width:768px){#sideView{width:auto;right:0;bottom:auto;height:44vh}body.sv-on .popup{padding-left:16px;padding-top:calc(44vh + 6px);align-items:flex-start}body.sv-on .popup-box{max-height:calc(56vh - 24px)}}
 .popup-box{background:#fff;border-radius:14px;padding:24px;width:600px;max-width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .pop-foot{position:sticky;bottom:-24px;background:#fff;padding:12px 24px;margin:8px -24px 0;border-top:1px solid #e5e7eb;display:flex;gap:8px;justify-content:flex-end;z-index:5}
 .popup-box h3{font-size:16px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center}
@@ -909,7 +920,7 @@ function openPopup(html,w){var b=document.getElementById("popBody");b.innerHTML=
 function openPopup2(html,w){var b=document.getElementById("popBody2");b.innerHTML=html;b.style.width=w?(w+"px"):"";b.style.maxWidth="100%";document.getElementById("popup2").className="popup show";document.getElementById("popup2").style.zIndex="1000";}
 function closePopup2(){document.getElementById("popup2").className="popup";document.getElementById("popBody2").innerHTML="";}
 function _popHasClose(bodyId,fn){var b=document.getElementById(bodyId);return !!(b&&b.querySelector('.close-x,[onclick*="'+fn+'("]'));}
-function closePopup(){document.getElementById("popup").className="popup"}
+function closePopup(){document.getElementById("popup").className="popup";if(typeof _svClose==="function")_svClose()}
 function showLoading(msg){var el=document.getElementById("loading");el.querySelector(".msg").textContent=msg||"처리 중...";el.classList.add("on")}
 function hideLoading(){document.getElementById("loading").classList.remove("on")}
 
@@ -7538,13 +7549,49 @@ function _attPush(px,k,file){
   _ATT[key].push(rec);
   if(isPdf){ _pdfThumb(file).then(function(d){ rec.url=d; rec.isImg=true; rec.pdf=true; _attRefresh(px,k); }).catch(function(){}); }
 }
+// 🔍 옆에 크게 보기 — 통장사본·사업자등록증 등을 보면서 입력 (창을 안 가림)
+var _SV_INP={}, _SV={r:0,z:1};
+function _svShow(src,label,kind){
+  var v=document.getElementById("sideView");
+  if(!v){ v=document.createElement("div"); v.id="sideView"; document.body.appendChild(v); }
+  _SV={r:0,z:1,src:src,kind:kind};
+  v.innerHTML='<div class="svBar"><b>🔍 '+esc(label||"크게 보기")+'</b>'
+    +(kind==="pdf"?'':'<button type="button" onclick="_svZoom(-1)" title="작게">➖</button><button type="button" onclick="_svZoom(1)" title="크게">➕</button><button type="button" onclick="_svRot()" title="돌리기">🔄</button>')
+    +(/^https?:/.test(src)?'<a href="'+esc(src)+'" target="_blank" title="새 창에서 원본">↗ 원본</a>':'')
+    +'<button type="button" class="svX" onclick="_svClose()">✕ 닫기</button></div>'
+    +'<div class="svBody" id="svBody">'+(kind==="pdf"?'<iframe src="'+esc(src)+'"></iframe>':'<img id="svImg" src="'+esc(kind==="url"?_svBig(src):src)+'">')+'</div>';
+  document.body.classList.add("sv-on"); _svApply();
+}
+function _svBig(u){ var b=imgSrc(u); return b.indexOf("drive.google.com/thumbnail")>=0?b.replace(/sz=w\d+/,"sz=w2000"):b; }
+function _svApply(){
+  var im=document.getElementById("svImg"), bd=document.getElementById("svBody"); if(!im||!bd) return;
+  var sw=(_SV.r%180)!==0, W=bd.clientWidth-8, H=bd.clientHeight-8;
+  im.style.width=sw?"":(Math.round(W*_SV.z)+"px"); im.style.height=sw?"":"auto";
+  im.style.maxWidth="none";
+  if(sw){ im.style.width=Math.round(Math.min(H,W*1.4)*_SV.z)+"px"; }
+  im.style.transform=_SV.r?"rotate("+_SV.r+"deg)":"";
+  im.style.margin=sw?(Math.round((im.offsetWidth-im.offsetHeight)/-2+20)+"px auto"):"0 auto";
+}
+function _svZoom(d){ _SV.z=Math.max(0.5,Math.min(4,_SV.z+(d>0?0.25:-0.25))); _svApply(); }
+function _svRot(){ _SV.r=(_SV.r+90)%360; _svApply(); }
+function _svClose(){ var v=document.getElementById("sideView"); if(v) v.remove(); document.body.classList.remove("sv-on"); }
+function _svOpenFile(boxId,i){
+  var inp=_SV_INP[boxId], f=inp&&inp.files&&inp.files[i]; if(!f) return;
+  var u=URL.createObjectURL(f), pdf=/pdf$/i.test(f.type||"")||/\.pdf$/i.test(f.name||"");
+  _svShow(u,f.name,pdf?"pdf":"img");
+}
+// 이미 올린 파일 썸네일 (누르면 옆에 크게)
+function _svThumbs(arr,label){
+  return (arr||[]).map(function(u,i){ return '<img class="_svTh" src="'+esc(imgSrc(u))+'" title="'+esc(label)+' — 누르면 옆에 크게" onclick="_svShow(\''+esc(u).replace(/'/g,"&#39;")+'\',\''+esc(label)+((arr.length>1)?' '+(i+1):'')+'\',\'url\')">'; }).join('');
+}
 function _attPrevInput(inp, boxId){
   var box=document.getElementById(boxId); if(!box) return;
+  _SV_INP[boxId]=inp;
   var fs=inp.files||[]; box.innerHTML="";
   for(var i=0;i<fs.length;i++){ (function(f,idx){
     var isImg=/^image\//i.test(f.type||""), isPdf=/pdf$/i.test(f.type||"")||/\.pdf$/i.test(f.name||""), u=""; try{u=URL.createObjectURL(f);}catch(e){}
     var id=boxId+"_"+idx;
-    box.insertAdjacentHTML("beforeend",'<span style="display:inline-block;margin:4px 6px 0 0">'+(isImg?'<img src="'+u+'" style="width:96px;height:76px;object-fit:cover;border-radius:6px;border:1px solid #fdba74">':'<span id="'+id+'" style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:96px;height:76px;border-radius:6px;border:1px solid #fdba74;background:#fff;font-size:26px">📄<span style="font-size:9px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(f.name)+'</span></span>')+'</span>');
+    box.insertAdjacentHTML("beforeend",'<span style="display:inline-block;margin:4px 6px 0 0;cursor:zoom-in" title="누르면 옆에 크게 — 보면서 입력" onclick="_svOpenFile(\''+boxId+'\','+idx+')">'+(isImg?'<img src="'+u+'" style="width:96px;height:76px;object-fit:cover;border-radius:6px;border:1px solid #fdba74">':'<span id="'+id+'" style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:96px;height:76px;border-radius:6px;border:1px solid #fdba74;background:#fff;font-size:26px">📄<span style="font-size:9px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(f.name)+'</span></span>')+'</span>');
     if(isPdf) _pdfThumb(f).then(function(d){ var el=document.getElementById(id); if(el) el.outerHTML='<img src="'+d+'" title="'+esc(f.name)+'" style="width:96px;height:76px;object-fit:cover;object-position:top;border-radius:6px;border:1px solid #fdba74">'; }).catch(function(){});
   })(fs[i],i); }
 }
@@ -8348,7 +8395,7 @@ function taxBoxHtml(px, p){
   h+='</select>';
   h+='<input type="text" id="'+px+'TaxAltEtc" placeholder="사유 직접 입력" value="'+esc(isEtc?rs:"")+'" style="display:'+(isEtc?'block':'none')+';flex:1;min-width:140px;padding:7px;border:1px solid #fdba74;border-radius:6px">';
   h+='</div>';
-  if(docs.length) h+='<div style="font-size:12px;color:#166534;margin-bottom:6px">✅ 이미 첨부된 증빙 '+docs.length+'개 (추가하려면 아래에서 파일 선택)</div>';
+  if(docs.length) h+='<div style="font-size:12px;color:#166534;margin-bottom:6px">✅ 이미 첨부된 증빙 '+docs.length+'개 <span style="color:#1d4ed8">👆 누르면 옆에 크게</span><br>'+_svThumbs(docs,"세금계산서")+'</div>';
   h+='<label id="'+px+'TaxLbl" style="font-size:12px;color:#7c2d12;font-weight:600">'+(alt?'대체 증빙 파일 (보험증서·수령증 등)':'전자세금계산서 파일')+' <span style="font-weight:400;color:#9a3412">— 사진 또는 PDF, 여러 개 가능</span></label>';
   h+='<input type="file" id="'+px+'Tax" multiple accept="image/*,application/pdf" style="display:none" onchange="_attPrevInput(this,\''+px+'TaxPrev\')">';
   h+='<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">'+(!IS_MOBILE?'<button type="button" onclick="_pickFile(\''+px+'Tax\',\'any\')" style="background:#c2410c;color:#fff;border:none;border-radius:6px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer">📁 파일 선택 (사진·PDF)</button>':'')+'<button type="button" class="'+(IS_MOBILE?'':'_hideOnPc')+'" onclick="_pickFile(\''+px+'Tax\',\'img\')" style="background:#c2410c;color:#fff;border:none;border-radius:6px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer">🖼 사진·갤러리</button><button type="button" class="'+(IS_MOBILE?'':'_hideOnPc')+'" onclick="_pickFile(\''+px+'Tax\',\'pdf\')" style="background:#475569;color:#fff;border:none;border-radius:6px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer">📄 PDF 파일</button><span style="font-size:11px;color:#9a3412;align-self:center">※ 다시 고르면 앞에 고른 건 바뀌어요</span></div>';
@@ -8367,8 +8414,8 @@ function acctBoxHtml(px, p){
   h+='<div><label style="font-size:12px">예금주</label><input type="text" id="'+px+'PayHolder" value="'+esc(p.payHolder||"")+'" style="'+I+'"></div></div>';
   h+='<datalist id="_bankDL">'+["농협","국민","신한","우리","하나","기업","광주","전북","수협","새마을금고","신협","우체국","카카오뱅크","토스뱅크","케이뱅크","SC제일","부산","대구","경남"].map(function(b){return '<option value="'+b+'">';}).join('')+'</datalist>';
   h+='<div id="'+px+'AcctHint" style="font-size:12px;color:#1e40af;margin-bottom:6px"></div>';
-  if(bk.length) h+='<div style="font-size:12px;color:#166534;margin-bottom:6px">✅ 이미 첨부된 통장사본 '+bk.length+'개 (추가하려면 아래에서 파일 선택)</div>';
-  h+='<label style="font-size:12px;color:#1e3a8a;font-weight:600">통장사본 <span style="font-weight:400;color:#1e40af">— 사진 또는 PDF</span></label>';
+  if(bk.length) h+='<div style="font-size:12px;color:#166534;margin-bottom:6px">✅ 이미 첨부된 통장사본 '+bk.length+'개 <span style="color:#1d4ed8">👆 누르면 옆에 크게 — 보면서 입력</span><br>'+_svThumbs(bk,"통장사본")+'</div>';
+  h+='<label style="font-size:12px;color:#1e3a8a;font-weight:600">통장사본 <span style="font-weight:400;color:#1e40af">— 사진 또는 PDF · 고른 뒤 그림을 누르면 옆에 크게 띄워 보면서 입력할 수 있어요</span></label>';
   h+='<input type="file" id="'+px+'Bk" multiple accept="image/*,application/pdf" style="display:none" onchange="_attPrevInput(this,\''+px+'BkPrev\')">';
   h+='<div style="margin-top:6px"><button type="button" onclick="_pickFile(\''+px+'Bk\',\'any\')" style="background:#1d4ed8;color:#fff;border:none;border-radius:6px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer">📁 통장사본 선택</button></div>';
   h+='<div id="'+px+'BkPrev" style="display:flex;flex-wrap:wrap"></div>';
@@ -8384,7 +8431,7 @@ function _payWhoHtml(px,p){
   h+='<label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="radio" name="'+px+'PayTp" value="biz"'+(ind?'':' checked')+' onchange="_payTpChg(\''+px+'\')"> 사업자 (가게·업체)</label>';
   h+='<label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="radio" name="'+px+'PayTp" value="ind"'+(ind?' checked':'')+' onchange="_payTpChg(\''+px+'\')"> 개인</label></div>';
   h+='<div id="'+px+'BizWrap" style="display:'+(ind?'none':'block')+'">';
-  if(bz.length) h+='<div style="font-size:12px;color:#166534;margin-bottom:6px">✅ 이미 첨부된 사업자등록증 '+bz.length+'개 (추가하려면 아래에서 파일 선택)</div>';
+  if(bz.length) h+='<div style="font-size:12px;color:#166534;margin-bottom:6px">✅ 이미 첨부된 사업자등록증 '+bz.length+'개 <span style="color:#1d4ed8">👆 누르면 옆에 크게</span><br>'+_svThumbs(bz,"사업자등록증")+'</div>';
   h+='<div id="'+px+'BizHint" style="font-size:12px;color:#1e40af;margin-bottom:4px"></div>';
   h+='<label style="font-size:12px;color:#1e3a8a;font-weight:600">사업자등록증 <span style="font-weight:400;color:#1e40af">— 사진 또는 PDF</span></label>';
   h+='<input type="file" id="'+px+'Biz" multiple accept="image/*,application/pdf" style="display:none" onchange="_attPrevInput(this,\''+px+'BizPrev\')">';
