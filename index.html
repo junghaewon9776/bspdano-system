@@ -23264,7 +23264,9 @@ async function doImp(inp){
           var _payM=String(x["결제방법"]||"").trim();
           var _vendor=String(x["거래처"]||x["지급처"]||"").trim();
           var _pb=String(x["은행명"]||x["은행"]||"").trim(), _pa=String(x["계좌번호"]||"").trim(), _ph=String(x["예금주"]||"").trim();
-          return {payBank:_pb,payAcct:_pa,payHolder:_ph,dt:String(_dt),ar:String(x["부서"]||""),it:String(x["물품명"]||""),qt:String(_qt),un:String(_un),tot:String(_tot),expTp:_expTp,expMid:_expMid,card:_card,payM:_payM,vendor:_vendor,bi:bi||(BG[0]?BG[0].id:"B5"),ph:[],rc:[],by:String(x["등록자"]||CID),prtD:String(x["결의서발행일"]||""),inv:inv};
+          var _pw=String(x["받는 사람"]||x["받는사람"]||"").trim(), _pRrn=String(x["주민번호"]||"").replace(/\D/g,"").slice(0,13), _pInd=/개인/.test(_pw)||(!_pw&&_pRrn.length===13);
+          var _who=_pInd?{payTp:"ind",payPNm:String(x["개인 성명"]||x["성명"]||_ph).trim(),payRrn:_pRrn.length>6?_pRrn.slice(0,6)+"-"+_pRrn.slice(6):_pRrn,payAddr:String(x["개인 주소"]||x["주소"]||"").trim()}:(_pw?{payTp:"biz"}:{});
+          return Object.assign({payBank:_pb,payAcct:_pa,payHolder:_ph},_who,{dt:String(_dt),ar:String(x["부서"]||""),it:String(x["물품명"]||""),qt:String(_qt),un:String(_un),tot:String(_tot),expTp:_expTp,expMid:_expMid,card:_card,payM:_payM,vendor:_vendor,bi:bi||(BG[0]?BG[0].id:"B5"),ph:[],rc:[],by:String(x["등록자"]||CID),prtD:String(x["결의서발행일"]||""),inv:inv});
         });
         if(pRows.length){
           showLoading("물품구매 "+pRows.length+"건 일괄 저장중...");
