@@ -69,6 +69,24 @@ function onDataReady(cb) {
 }
 
 // 행사별 데이터 로드
+// 소속(직책) 이름의 안 보이는 빈칸 정리 — " 회원" 과 "회원" 이 두 묶음으로 갈라지지 않게 (수정 창에서 저장하면 빈칸이 떨어져 나감)
+function _arNm(s) { return String(s == null ? "" : s).replace(/[\u200b\ufeff]/g, "").replace(/\s+/g, " ").trim(); }
+function _fixAr(data) {
+  if (!data) return data;
+  if (Array.isArray(data.Mems)) data.Mems.forEach(function(m) { if (m && m.ar) m.ar = _arNm(m.ar); });
+  if (Array.isArray(data.Groups)) {
+    var by = {}, out = [];
+    data.Groups.forEach(function(g) {
+      if (!g) return;
+      g.n = _arNm(g.n);
+      var o = by["_" + g.n];
+      if (!o) { by["_" + g.n] = g; out.push(g); }
+      else if (g.sort != null && (o.sort == null || Number(g.sort) < Number(o.sort))) o.sort = g.sort;   // 같은 이름은 하나로, 자리는 앞 순번
+    });
+    data.Groups = out;
+  }
+  return data;
+}
 function loadEvtData(evtId) {
   return new Promise(function(resolve) {
     fbDb.ref('/evtData/' + evtId).once('value', function(snapshot) {
@@ -94,7 +112,7 @@ function loadEvtData(evtId) {
       } else if (data.Config && typeof data.Config === 'object') {
         data.Config = Object.values(data.Config);
       }
-      _evtCaches[evtId] = data;
+      _evtCaches[evtId] = _fixAr(data);
       _pubEvtSync(evtId, data);
       resolve(data);
     });
@@ -793,6 +811,7 @@ function _apiDeleteRow(p, nodeName) {
 
 // ───────── 인원 추가/수정 (소속 자동 등록 포함) ─────────
 function _autoRegisterGroup(evtId, arName) {
+  arName = _arNm(arName);
   if (!arName) return Promise.resolve();
   var data = _evtCaches[evtId];
   if (!data) return Promise.resolve();
@@ -815,6 +834,7 @@ function _apiAddMem(p) {
     if (!row.id) row.id = uid();
     if (!row.createdAt) row.createdAt = now_();
     row.evtId = evtId;
+    if (row.ar) row.ar = _arNm(row.ar);
     arr.push(row);
     return saveEvtNode(evtId, "Mems", arr).then(function() {
       _evtCaches[evtId].Mems = arr;
@@ -838,6 +858,7 @@ function _apiUpdateMem(p) {
     Object.keys(p).forEach(function(k) {
       if (k !== 'action' && k !== 'by') row[k] = p[k];
     });
+    if (row.ar) row.ar = _arNm(row.ar);
     arr[idx] = row;
     return saveEvtNode(evtId, "Mems", arr).then(function() {
       _evtCaches[evtId].Mems = arr;
@@ -2004,6 +2025,7 @@ function _apiBulkReplaceMems(p) {
   return loadEvtData(evtId).then(function(data) {
     var arr = data.Mems || [];
     var newRows = p.rows || [];
+    newRows.forEach(function(r) { if (r && r.ar) r.ar = _arNm(r.ar); });
     if (p.mode === "append") {
       newRows.forEach(function(r) {
         if (!r.id) r.id = uid();
