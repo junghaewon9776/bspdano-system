@@ -82,7 +82,7 @@ function _crImgGet(pid, k){
 function _crImgSet(pid, k, data){
   var u = {}; u["img/" + pid + "/" + k] = data || null; u["people/" + pid + "/has/" + k] = data ? 1 : null;
   return _crRef().update(u).then(function(){
-    CR_IMG[pid + "/" + k] = data || ""; var p = CR.people[pid]; if(p){ p.has = Object.assign({}, p.has); if(data) p.has[k] = 1; else delete p.has[k]; }
+    CR_IMG[pid + "/" + k] = data || ""; var p = _mrP()[pid]; if(p){ p.has = Object.assign({}, p.has); if(data) p.has[k] = 1; else delete p.has[k]; }
   });
 }
 
@@ -140,7 +140,7 @@ function _crRows(){
 }
 function crSelAll(on){ _crList().forEach(function(k){ if(on) CR_SEL[k] = 1; else delete CR_SEL[k]; }); var b = document.getElementById("crTb"); if(b) b.innerHTML = _crRows(); }
 function _crPicked(){ var L = _crPeople().filter(function(k){ return CR_SEL[k]; }); return L.length ? L : _crList(); }
-function crView(k, t){ showLoading("불러오는 중…"); _crImgGet(k, t).then(function(d){ hideLoading(); if(d) _svShow(d, CR.people[k].nm + (t === "id" ? " 신분증" : " 통장사본"), "img"); else toast("사진이 없어요", true); }).catch(function(e){ hideLoading(); toast("실패: " + e.message, true); }); }
+function crView(k, t){ showLoading("불러오는 중…"); _crImgGet(k, t).then(function(d){ hideLoading(); if(d) _svShow(d, _mrP()[k].nm + (t === "id" ? " 신분증" : " 통장사본"), "img"); else toast("사진이 없어요", true); }).catch(function(e){ hideLoading(); toast("실패: " + e.message, true); }); }
 function _crFile(multi, cb){ var i = document.createElement("input"); i.type = "file"; i.accept = "image/*,application/pdf"; i.multiple = !!multi; i.onchange = function(){ if(i.files.length) cb(Array.prototype.slice.call(i.files)); }; i.click(); }
 function crOne(k, t){ _crFile(false, async function(fs){ showLoading("올리는 중…"); try { await _crImgSet(k, t, await _crShrink(fs[0])); toast("✅ 올렸어요"); } catch(e){ toast("실패: " + e.message, true); } hideLoading(); _crDraw(); }); }
 
@@ -165,15 +165,19 @@ function crBulk(t){
 }
 
 // 사람 추가·고치기 (사진 누르면 옆에 크게 → 보면서 입력)
+function _crPhBox(p){
+  return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">' + ["id", "bk"].map(function(t){ return '<div style="border:1px solid #94a3b8;border-radius:10px;padding:8px;text-align:center"><b>' + (t === "id" ? "🪪 신분증" : "💳 통장사본") + '</b><div id="crIm_' + t + '" style="min-height:90px;display:flex;align-items:center;justify-content:center;margin:6px 0;color:#64748b;font-size:13px">' + ((p.has || {})[t] ? "불러오는 중…" : "아직 없음") + '</div>' + _crB("b", "사진 고르기", "crEdPick('" + t + "')") + ' ' + _crB("r", "빼기", "CR_EDIMG['" + t + "']='';crEdShow('" + t + "','')") + '</div>'; }).join("") + '</div><div style="font-size:12.5px;color:#475569;margin-bottom:6px">사진을 누르면 옆에 크게 떠요 — 보면서 아래를 채우세요</div>';
+}
+function _crPhLoad(k, p){ ["id", "bk"].forEach(function(t){ if(k && (p.has || {})[t]) _crImgGet(k, t).then(function(d){ if(CR_EDIMG[t] === undefined) crEdShow(t, d); }).catch(function(){ crEdShow(t, ""); }); }); }
 function crEdit(k){
   var p = k ? CR.people[k] : { grp: _crOrg() }; CR_EDIMG = {};
   var F = function(id, l, v, x){ return '<div><label>' + l + '</label><input type="text" id="' + id + '" value="' + esc(v || "") + '" ' + (x || "") + '></div>'; };
   var h = '<h3>' + (k ? "✏️ " + esc(p.nm) : "＋ 사람 추가") + ' <button class="close-x" onclick="closePopup()">&times;</button></h3>';
-  h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">' + ["id", "bk"].map(function(t){ return '<div style="border:1px solid #94a3b8;border-radius:10px;padding:8px;text-align:center"><b>' + (t === "id" ? "🪪 신분증" : "💳 통장사본") + '</b><div id="crIm_' + t + '" style="min-height:90px;display:flex;align-items:center;justify-content:center;margin:6px 0;color:#64748b;font-size:13px">' + ((p.has || {})[t] ? "불러오는 중…" : "아직 없음") + '</div>' + _crB("b", "사진 고르기", "crEdPick('" + t + "')") + ' ' + _crB("r", "빼기", "CR_EDIMG['" + t + "']='';crEdShow('" + t + "','')") + '</div>'; }).join("") + '</div><div style="font-size:12.5px;color:#475569;margin-bottom:6px">사진을 누르면 옆에 크게 떠요 — 보면서 아래를 채우세요</div>';
+  h += _crPhBox(p);
   h += '<div class="frow fr2">' + F("crNm", "성명 *", p.nm) + F("crGrp", "구분", p.grp) + '</div><div class="frow fr2">' + F("crRrn", "주민번호", _crRrnF(p.rrn), 'inputmode="numeric" autocomplete="off" oninput="this.value=_crRrnF(this.value);var b=_crBdOf(this.value);if(b)document.getElementById(\'crBd\').value=_crBdT(b)"') + F("crBd", "생년월일 (주민번호 넣으면 저절로)", _crBdT(p.bd), 'placeholder="1984-06-06"') + '</div><div class="frow fr2">' + F("crTel", "연락처", p.tel, 'inputmode="tel"') + F("crBank", "은행", p.bank) + '</div><div class="frow fr2">' + F("crAcct", "계좌번호", p.acct, 'inputmode="numeric"') + F("crMemo", "비고", p.memo) + '</div><div class="frow fr1">' + F("crAddr", "주소", p.addr) + '</div>' + (_crEdu() ? '<div class="frow fr2">' + F("crLv", "전승구분", p.lv, 'placeholder="이수자 / 전수생"') + F("crArt", "기예능", p.art, 'placeholder="예: 제의"') + '</div>' : "");
   h += '<div class="popStickyFoot" style="justify-content:flex-end">' + (k ? _crB("r", "🗑 삭제", "crDel('" + k + "')") : "") + _crB("d", "닫기", "closePopup()") + _crB("g", "💾 저장", "crSave('" + k + "')") + '</div>';
   openPopup(h, 640);
-  ["id", "bk"].forEach(function(t){ if(k && (p.has || {})[t]) _crImgGet(k, t).then(function(d){ if(CR_EDIMG[t] === undefined) crEdShow(t, d); }).catch(function(){ crEdShow(t, ""); }); });
+  _crPhLoad(k, p);
 }
 function crEdShow(t, d){ var b = document.getElementById("crIm_" + t); if(!b) return; b.innerHTML = d ? '<img src="' + esc(d) + '" style="max-width:100%;max-height:130px;cursor:zoom-in;border-radius:6px">' : "아직 없음"; var im = b.querySelector("img"); if(im) im.onclick = function(){ _svShow(d, t === "id" ? "신분증" : "통장사본", "img"); }; }
 function crEdPick(t){ _crFile(false, function(fs){ _crShrink(fs[0]).then(function(d){ CR_EDIMG[t] = d; crEdShow(t, d); _svShow(d, t === "id" ? "신분증" : "통장사본", "img"); }).catch(function(e){ toast(e.message, true); }); }); }
@@ -324,15 +328,19 @@ function crPhDel(k){ if(!confirm("이 사진을 뺄까요? (되살릴 수 없어
 // ═════════ 인쇄 · 엑셀 ═════════
 var CR_CSS = '<style>#doc table{border-collapse:collapse;width:100%}#doc td,#doc th{border:1px solid #000;padding:5px 6px;font-size:12px;vertical-align:middle}#doc th{background:#e8e8e8}#doc .c{text-align:center}#doc h1{text-align:center;font-size:22px;margin:4px 0 12px}#doc thead{display:table-header-group}</style>';
 function _crPayTxt(w){ return { nm: w.pay || w.title + " 참석비", am: w.amt ? "금 " + fm(w.amt) + "원" : "금            원" }; }
+function _crAskRrn(ps){   // 서명부에 주민번호를 넣을지 (취소 = 생년월일)
+  var no = ps.filter(function(k){ return !_mrOk(CR.people[k].rrn); });
+  return confirm("명단에 주민번호를 넣을까요?\n\n확인 = 주민번호 (뒷자리까지) / 취소 = 생년월일" + (no.length ? "\n\n⚠ 주민번호가 없는 " + no.length + "명은 빈칸으로 나와요: " + no.slice(0, 8).map(function(k){ return CR.people[k].nm; }).join(", ") + (no.length > 8 ? " …" : "") : ""));
+}
 function crPrintAtt(){
   var w = CR.work[CR_WID], ps = _crPs(w), ds = _crDates(w); if(!ps.length) return toast("참석자부터 골라 주세요", true);
   if(w.form === "edu") return _docPrint({ title: "전수교육 출결관리 일지", key: "crew_edu", html: _crEduHtml(w, ps, ds) });
-  var bank = confirm("은행·계좌번호 칸도 넣을까요?\n\n확인 = 넣기 / 취소 = 빼기");
-  _docPrint({ title: w.title + " 출결 서명부", landscape: ds.length > 3 || bank, key: "crew_att", html: _crAttHtml(w, ps, ds, bank) });
+  var rr = _crAskRrn(ps), bank = confirm("은행·계좌번호 칸도 넣을까요?\n\n확인 = 넣기 / 취소 = 빼기");
+  _docPrint({ title: w.title + " 출결 서명부", landscape: ds.length > 3 || bank || rr, key: "crew_att", html: _crAttHtml(w, ps, ds, bank, rr) });
 }
-function _crAttHtml(w, ps, ds, bank){
-  var h = CR_CSS + '<h1>' + esc((w.org ? w.org + " " : "") + w.title) + ' 명단</h1><table><thead><tr><th rowspan="2" style="width:5%">연번</th><th rowspan="2" style="width:9%">성명</th><th rowspan="2" style="width:10%">생년월일</th><th rowspan="2">주소</th>' + (bank ? '<th rowspan="2" style="width:8%">은행</th><th rowspan="2" style="width:15%">계좌번호</th>' : "") + '<th colspan="' + ds.length + '">작업일(서명)</th><th rowspan="2" style="width:7%">비고</th></tr><tr>' + ds.map(function(d){ return '<th style="min-width:20mm">' + _crMD(d) + '</th>'; }).join("") + '</tr></thead><tbody>';
-  ps.forEach(function(k, i){ var p = CR.people[k], s = CR_SIG[k] || {}; h += '<tr style="height:11mm"><td class="c">' + (i + 1) + '</td><td class="c">' + esc(p.nm) + '</td><td class="c">' + esc(p.bd || "") + '</td><td>' + esc(p.addr || "") + '</td>' + (bank ? '<td class="c">' + esc(p.bank || "") + '</td><td class="c">' + esc(p.acct || "") + '</td>' : "") + ds.map(function(d){ return '<td class="c" style="padding:1px">' + (s.img && (s.ds || {})[_crKey(d)] ? '<img src="' + _crSafe(s.img) + '" style="max-height:9.5mm;max-width:24mm;vertical-align:middle">' : "") + '</td>'; }).join("") + '<td class="c">' + esc((w.memo || {})[k] || "") + '</td></tr>'; });
+function _crAttHtml(w, ps, ds, bank, rr){
+  var h = CR_CSS + '<h1>' + esc((w.org ? w.org + " " : "") + w.title) + ' 명단</h1><table><thead><tr><th rowspan="2" style="width:5%">연번</th><th rowspan="2" style="width:9%">성명</th><th rowspan="2" style="width:' + (rr ? 13 : 10) + '%">' + (rr ? "주민번호" : "생년월일") + '</th><th rowspan="2">주소</th>' + (bank ? '<th rowspan="2" style="width:8%">은행</th><th rowspan="2" style="width:15%">계좌번호</th>' : "") + '<th colspan="' + ds.length + '">작업일(서명)</th><th rowspan="2" style="width:7%">비고</th></tr><tr>' + ds.map(function(d){ return '<th style="min-width:20mm">' + _crMD(d) + '</th>'; }).join("") + '</tr></thead><tbody>';
+  ps.forEach(function(k, i){ var p = CR.people[k], s = CR_SIG[k] || {}; h += '<tr style="height:11mm"><td class="c">' + (i + 1) + '</td><td class="c">' + esc(p.nm) + '</td><td class="c"' + (rr ? ' style="white-space:nowrap"' : "") + '>' + esc((rr ? _crRrnF(p.rrn) : p.bd) || "") + '</td><td>' + esc(p.addr || "") + '</td>' + (bank ? '<td class="c">' + esc(p.bank || "") + '</td><td class="c">' + esc(p.acct || "") + '</td>' : "") + ds.map(function(d){ return '<td class="c" style="padding:1px">' + (s.img && (s.ds || {})[_crKey(d)] ? '<img src="' + _crSafe(s.img) + '" style="max-height:9.5mm;max-width:24mm;vertical-align:middle">' : "") + '</td>'; }).join("") + '<td class="c">' + esc((w.memo || {})[k] || "") + '</td></tr>'; });
   return h + '</tbody></table>';
 }
 function _crEduPs(ps, d){ return ps.filter(function(k){ var s = CR_SIG[k]; return !s || !s.img || (s.ds || {})[d]; }); }   // 그날 안 나온 것으로 뺀 사람은 그날 일지에서 빼고, 아직 서명 안 한 사람은 빈칸으로
@@ -383,7 +391,8 @@ function _crDown(buf, fn){ var a = document.createElement("a"); a.href = URL.cre
 async function crAttXl(){
   if(typeof ExcelJS === "undefined") return toast("엑셀 도구 불러오는 중이에요 — 잠시 뒤 다시", true);
   var w = CR.work[CR_WID], ps = _crPs(w); if(!ps.length) return toast("참석자부터 골라 주세요", true);
-  try { _crDown(await (await _crAttWb(w, ps)).xlsx.writeBuffer(), (w.title + "_출결서명부_" + _crKey(_crDates(w)[0]) + ".xlsx").replace(/[\\\/:*?"<>|]/g, "_")); } catch(e){ toast("실패: " + e.message, true); }
+  var rr = w.form !== "edu" && _crAskRrn(ps);
+  try { _crDown(await (await _crAttWb(w, ps, rr)).xlsx.writeBuffer(), (w.title + "_출결서명부_" + _crKey(_crDates(w)[0]) + ".xlsx").replace(/[\\\/:*?"<>|]/g, "_")); } catch(e){ toast("실패: " + e.message, true); }
 }
 async function _crEduWb(w, ps){   // 전수교육 — 날짜마다 시트 한 장
   var wb = new ExcelJS.Workbook(), b = { style: "thin" }, B = { top: b, left: b, right: b, bottom: b }, C = { horizontal: "center", vertical: "middle", wrapText: true };
@@ -400,15 +409,15 @@ async function _crEduWb(w, ps){   // 전수교육 — 날짜마다 시트 한 �
   }
   return wb;
 }
-async function _crAttWb(w, ps){
+async function _crAttWb(w, ps, rr){
   if(w.form === "edu") return _crEduWb(w, ps);
   var ds = _crDates(w), wb = new ExcelJS.Workbook(), s = wb.addWorksheet("출결관리일지", { pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: "2:3" } }), n = 6 + ds.length + 1, C = { horizontal: "center", vertical: "middle", wrapText: true }, b = { style: "thin" }, B = { top: b, left: b, right: b, bottom: b };
   s.mergeCells(1, 1, 1, n); s.getCell(1, 1).value = (w.org ? w.org + " " : "") + w.title + " 명단"; s.getCell(1, 1).font = { size: 20, bold: true }; s.getCell(1, 1).alignment = C; s.getRow(1).height = 48;
-  ["연번", "성명", "생년월일", "주소", "은행명", "계좌번호"].forEach(function(t, i){ s.mergeCells(2, i + 1, 3, i + 1); s.getCell(2, i + 1).value = t; });
+  ["연번", "성명", rr ? "주민번호" : "생년월일", "주소", "은행명", "계좌번호"].forEach(function(t, i){ s.mergeCells(2, i + 1, 3, i + 1); s.getCell(2, i + 1).value = t; });
   if(ds.length > 1) s.mergeCells(2, 7, 2, 6 + ds.length); s.getCell(2, 7).value = "작업일(서명)"; ds.forEach(function(d, i){ s.getCell(3, 7 + i).value = _crMD(d); }); s.mergeCells(2, n, 3, n); s.getCell(2, n).value = "비고";
-  [7, 11, 13, 50, 12, 22].concat(ds.map(function(){ return 15; }), [9]).forEach(function(x, i){ s.getColumn(i + 1).width = x; });
+  [7, 11, rr ? 18 : 13, 50, 12, 22].concat(ds.map(function(){ return 15; }), [9]).forEach(function(x, i){ s.getColumn(i + 1).width = x; });
   for(var i = 0; i < ps.length; i++){
-    var p = CR.people[ps[i]], g = CR_SIG[ps[i]] || {}, r = 4 + i; [i + 1, p.nm, p.bd || "", p.addr || "", p.bank || "", p.acct || ""].forEach(function(v, c){ s.getCell(r, c + 1).value = v; }); s.getCell(r, n).value = (w.memo || {})[ps[i]] || ""; s.getRow(r).height = 34;
+    var p = CR.people[ps[i]], g = CR_SIG[ps[i]] || {}, r = 4 + i; [i + 1, p.nm, (rr ? _crRrnF(p.rrn) : p.bd) || "", p.addr || "", p.bank || "", p.acct || ""].forEach(function(v, c){ s.getCell(r, c + 1).value = v; }); s.getCell(r, n).value = (w.memo || {})[ps[i]] || ""; s.getRow(r).height = 34;
     if(_crSafe(g.img)){ var im = await _crLoadImg(g.img), id = wb.addImage({ base64: g.img, extension: /jpeg/.test(g.img.slice(0, 20)) ? "jpeg" : "png" }), k = Math.min(100 / im.naturalWidth, 40 / im.naturalHeight); ds.forEach(function(d, c){ if((g.ds || {})[_crKey(d)]) s.addImage(id, { tl: { col: 6 + c + 0.05, row: r - 1 + 0.06 }, ext: { width: im.naturalWidth * k, height: im.naturalHeight * k } }); }); }
   }
   for(var y = 2; y < 4 + ps.length; y++) for(var x = 1; x <= n; x++){ var c = s.getCell(y, x); c.border = B; c.alignment = x === 4 && y > 3 ? { vertical: "middle", wrapText: true } : C; if(y < 4){ c.font = { bold: true }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE8E8E8" } }; } }
@@ -511,7 +520,14 @@ function _mrKey(m){   // 같은 사람 — 이름 + 생년월일, 안 되면 이
 }
 function _mrRrn(m){ var k = _crCan() ? _mrKey(m) : ""; return k ? _mrP()[k].rrn || "" : ""; }
 function _mrBd(m){ var r = _mrRrn(m); return _mrOk(r) ? _crBdT(_crBdOf(r)) : m.bd || ""; }   // 생년월일은 주민번호에서
-function _mrTd(m){ var r = _mrRrn(m); return '<td class="mobile-hide" style="white-space:nowrap;color:' + (r ? "#333" : "#ccc") + '">' + esc(r ? (CR_SHOWRRN ? _crRrnF(r) : _crRrnM(r)) : "미입력") + '</td>'; }
+function _mrTd(m){ var r = _mrRrn(m); return '<td class="mobile-hide" style="white-space:nowrap;color:' + (r ? "#333" : "#ccc") + '">' + esc(r ? (CR_SHOWRRN ? _crRrnF(r) : _crRrnM(r)) : "미입력" + (m.bd ? " (" + m.bd + ")" : "")) + '</td>'; }   // 생년월일 칸 대신
+function _mrTh2(){ return '<th class="mobile-hide">계좌</th><th class="mobile-hide">신분증</th><th class="mobile-hide">통장</th>'; }
+function _mrTd2(m, ro){   // 계좌·신분증·통장
+  var k = _mrKey(m), p = k ? _mrP()[k] : {}, H = p.has || {}, a = [p.bank, p.acct].filter(Boolean).join(" ");
+  return '<td class="mobile-hide" style="font-size:12px;color:' + (a ? "#333" : "#ccc") + '">' + esc(a || "미입력") + '</td>' + ["id", "bk"].map(function(t){
+    return '<td class="mobile-hide" style="white-space:nowrap">' + (H[t] ? '<button class="btn btn-s" style="background:#15803d;color:#fff" onclick="crView(\'' + k + '\',\'' + t + '\')">🔍 보기</button>' : ro || !_mrP() ? "-" : '<button class="btn btn-s" style="background:#b91c1c;color:#fff" onclick="edM(\'' + esc(m.id) + '\')">＋ 넣기</button>') + '</td>';
+  }).join("");
+}
 function _mrBar(){
   if(!_crCan()) return "";
   if(MR_ERR && !_mrP()) return '<span style="font-size:12px;color:#b91c1c;font-weight:700">주민번호를 못 불러왔어요 — DB 규칙을 게시해야 보여요</span>';
@@ -519,20 +535,32 @@ function _mrBar(){
 }
 function _mrField(px, m){   // 인원 추가·수정 창
   if(!_crCan() || !_mrP()) return "";
-  return '<div class="frow fr1"><div><label>주민번호 <span style="font-size:11px;color:#64748b">(넣으면 생년월일이 저절로 들어가요 · 관리자만 보여요)</span></label><input type="text" id="' + px + 'Rrn" value="' + esc(_crRrnF(m ? _mrRrn(m) : "")) + '" placeholder="000000-0000000" inputmode="numeric" maxlength="14" autocomplete="off" oninput="this.value=_crRrnF(this.value);if(_mrOk(this.value))document.getElementById(\'' + px + 'Bd\').value=_crBdT(_crBdOf(this.value))"></div></div>';
+  var k = m ? _mrKey(m) : "", p = k ? _mrP()[k] : {}; CR_EDIMG = {}; setTimeout(function(){ _crPhLoad(k, p); }, 0);
+  return '<div class="frow fr1"><div><label>주민번호 <span style="font-size:11px;color:#64748b">(넣으면 생년월일이 저절로 들어가요 · 관리자만 보여요)</span></label><input type="text" id="' + px + 'Rrn" value="' + esc(_crRrnF(m ? _mrRrn(m) : "")) + '" placeholder="000000-0000000" inputmode="numeric" maxlength="14" autocomplete="off" oninput="this.value=_crRrnF(this.value);if(_mrOk(this.value))document.getElementById(\'' + px + 'Bd\').value=_crBdT(_crBdOf(this.value))"></div></div>'
+    + '<div class="frow fr2"><div><label>은행</label><input type="text" id="' + px + 'Bank" value="' + esc(p.bank || "") + '" placeholder="예: 새마을금고"></div><div><label>계좌번호</label><input type="text" id="' + px + 'Acct" value="' + esc(p.acct || "") + '" inputmode="numeric" autocomplete="off"></div></div>' + _crPhBox(p);
 }
 function _mrRead(px){ var e = document.getElementById(px + "Rrn"); return e ? e.value.trim() : null; }   // null = 칸이 없음
 function _mrBad(v){ return v && !_mrOk(v) ? "주민번호를 다시 확인해 주세요 (13자리, 앞 6자리는 생년월일)" : ""; }
-async function _mrSave(L){   // [{ m:찾을 사람, nm, bd, tel, addr, rrn }]
-  var P = _mrP(), u = {}, n = 0; if(!P || !_crCan()) return 0;
-  var ord = Object.keys(P).reduce(function(a, k){ return Math.max(a, P[k].ord || 0); }, 0), set = [];
+function _mrExtra(px){ return document.getElementById(px + "Bank") ? { bank: _crVal(px + "Bank"), acct: _crVal(px + "Acct"), img: Object.assign({}, CR_EDIMG) } : {}; }
+async function _mrSave(L){   // [{ m:찾을 사람, nm, bd, tel, addr, rrn, x:{bank, acct, img} }] — undefined 인 칸은 안 건드림
+  var P = _mrP(), u = {}, set = [], pics = [], done = {}; if(!P || !_crCan()) return 0;
+  var ord = Object.keys(P).reduce(function(a, k){ return Math.max(a, P[k].ord || 0); }, 0);
   L.forEach(function(x){
-    var k = _mrKey(x.m), r = _crRrnF(x.rrn), bd = _mrOk(r) ? _crBdOf(r) : _crBdN(x.bd), o;
-    if(k){ var p = P[k]; if((p.rrn || "") === r && p.nm === x.nm && (!bd || p.bd === bd)) return; o = { rrn: r, nm: x.nm, at: Date.now(), by: _crBy() }; if(bd) o.bd = bd; }
-    else { if(!r) return; k = _crRef("people").push().key; o = { nm: x.nm, grp: _crOrg(), rrn: r, bd: bd, tel: _crTelF(x.tel), addr: String(x.addr || ""), bank: "", acct: "", memo: "", ord: ++ord, at: Date.now(), by: _crBy() }; }
-    for(var f in o) u["people/" + k + "/" + f] = o[f];
-    set.push([k, o]); n++;
+    var k = _mrKey(x.m), e = x.x || {}, r = x.rrn === undefined ? undefined : _crRrnF(x.rrn), bd = _mrOk(r) ? _crBdOf(r) : _crBdN(x.bd), im = Object.keys(e.img || {}).filter(function(t){ return e.img[t] || k && (P[k].has || {})[t]; }), o = {};
+    if(k){
+      var p = P[k], w = { nm: x.nm, rrn: r, bd: bd || undefined, bank: e.bank, acct: e.acct };
+      if(!p.tel && x.tel) w.tel = _crTelF(x.tel); if(!p.addr && x.addr) w.addr = String(x.addr);
+      for(var f in w) if(w[f] !== undefined && (p[f] || "") !== w[f]) o[f] = w[f];
+    } else {
+      if(!r && !e.bank && !e.acct && !im.length) return;
+      k = _crRef("people").push().key; o = { nm: x.nm, grp: _crOrg(), rrn: r || "", bd: bd, tel: _crTelF(x.tel), addr: String(x.addr || ""), bank: e.bank || "", acct: e.acct || "", memo: "", ord: ++ord };
+    }
+    im.forEach(function(t){ pics.push([k, t, e.img[t]]); done[k] = 1; });
+    if(!Object.keys(o).length) return;
+    o.at = Date.now(); o.by = _crBy(); for(var g in o) u["people/" + k + "/" + g] = o[g];
+    set.push([k, o]); done[k] = 1;
   });
-  if(!n) return 0;
-  await _crRef().update(u); set.forEach(function(s){ P[s[0]] = Object.assign({}, P[s[0]], s[1]); }); return n;
+  if(set.length){ await _crRef().update(u); set.forEach(function(s){ P[s[0]] = Object.assign({}, P[s[0]], s[1]); }); }
+  for(var i = 0; i < pics.length; i++) await _crImgSet(pics[i][0], pics[i][1], pics[i][2]);
+  return Object.keys(done).length;
 }
