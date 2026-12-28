@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>참석 서명</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"맑은 고딕","Malgun Gothic",-apple-system,sans-serif;background:#f1f5f9;color:#0f172a}
+.wrap{max-width:600px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:14px;margin-bottom:12px}
+h1{font-size:23px;text-align:center;margin:4px 0 6px}
+.sub{text-align:center;color:#334155;font-size:15px;line-height:1.6}
+label.f{display:block;font-weight:800;font-size:15px;margin:12px 0 4px}
+input[type=text],input[type=tel]{width:100%;padding:12px;font-size:17px;border:1px solid #94a3b8;border-radius:8px}
+.ds{display:flex;gap:8px;flex-wrap:wrap}.ds label{border:2px solid #94a3b8;border-radius:10px;padding:10px 14px;font-size:17px;font-weight:800;display:flex;gap:7px;align-items:center}
+input[type=checkbox]{width:20px;height:20px;flex:none}
+#pad{width:100%;height:210px;border:2px dashed #64748b;border-radius:10px;background:#fff;touch-action:none;display:block}
+.btn{border:none;border-radius:10px;padding:14px;font-size:18px;font-weight:900;cursor:pointer;color:#fff}
+.note{font-size:13.5px;color:#475569;line-height:1.65}
+.ok{text-align:center;padding:30px 12px;font-size:16px;line-height:1.7}
+summary{font-weight:800;font-size:16px;cursor:pointer}
+.pv{max-width:100%;max-height:150px;border-radius:8px;display:block;margin-top:6px}
+</style></head><body>
+<div class="wrap" id="app"><div class="card ok">불러오는 중…</div></div>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="firebase-config.js?v=20261216"></script>
+<script>
+// ✍ 참석 서명 (로그인 없음) — 읽기 /crewPub/{t} (제목·날짜) · 내기 /crewIn/{t}/{새 줄} (새로 쓰기만, 읽기는 관리자만)
+var C=null, IMG={}, DIRTY=false, T=(location.search.match(/[?&]t=([0-9a-f]{24})\b/)||[])[1]||"";
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function el(i){ return document.getElementById(i); }
+function val(i){ var e=el(i); return e?String(e.value||"").trim():""; }
+function dk(d){ return String(d).replace(/\D/g,"").slice(0,8); }
+function msg(h){ el("app").innerHTML='<div class="card ok">'+h+'</div>'; }
+function dates(){ var d=C.dates||[]; return (Array.isArray(d)?d:Object.keys(d).map(function(k){return d[k];})).filter(Boolean); }
+function bdN(v){ var d=String(v).replace(/\D/g,""); if(d.length===6){ d=(+d.slice(0,2)>new Date().getFullYear()%100?"19":"20")+d; } if(d.length!==8) return ""; var y=+d.slice(0,4), m=+d.slice(4,6), a=+d.slice(6), t=new Date(y,m-1,a); return y>1900&&t<=new Date()&&t.getMonth()===m-1&&t.getDate()===a?d:""; }
+function draw(){
+  if(!C) return msg("주소가 잘못됐거나 끝난 서명이에요.<br>보내 준 분에게 확인해 주세요.");
+  if(!C.open) return msg("<b>"+esc(C.title)+"</b><br>서명 받기가 끝났어요.");
+  var A=C.ask||{}, ds=dates(), done=""; try{ done=localStorage.getItem("crew_done_"+T)||""; }catch(e){}
+  var h='<div class="card"><h1>'+esc(C.title)+'</h1><div class="sub">'+esc(C.org||"")+(C.place?'<br>📍 '+esc(C.place):'')+(C.desc?'<br>'+esc(C.desc):'')+'</div>'+(done?'<div style="background:#fef3c7;border-radius:8px;padding:9px;margin-top:8px;font-size:14px">⚠ 이 폰에서 이미 '+esc(done)+' 냈어요. 다른 분이 이어서 서명하는 거면 그대로 하시면 돼요.</div>':'')+'</div>';
+  h+='<div class="card"><label class="f" style="margin-top:0">성명 *</label><input type="text" id="nm" maxlength="30" autocomplete="name"><label class="f">생년월일 *</label><input type="tel" id="bd" maxlength="10" placeholder="예: 840606 또는 19840606"><label class="f">연락처 *</label><input type="tel" id="tel" maxlength="13" placeholder="010-0000-0000" autocomplete="tel"><label class="f">참석한 날 *</label><div class="ds">'+ds.map(function(d){ var k=dk(d), w="일월화수목금토".charAt(new Date(+k.slice(0,4),+k.slice(4,6)-1,+k.slice(6)).getDay()); return '<label><input type="checkbox" class="d" value="'+k+'" checked>'+(+k.slice(4,6))+'월 '+(+k.slice(6))+'일 ('+w+')</label>'; }).join("")+'</div></div>';
+  if(A.ph||A.acct){
+    h+='<div class="card"><details><summary>💳 계좌·신분증 내기 (처음이거나 바뀐 분만)</summary>';
+    if(A.acct) h+='<label class="f">은행</label><input type="text" id="bank" maxlength="30"><label class="f">계좌번호</label><input type="tel" id="acct" maxlength="40"><label class="f">주소</label><input type="text" id="addr" maxlength="120">';
+    if(A.ph) h+=[["id","신분증 사진"],["bk","통장사본 사진"]].map(function(x){ return '<label class="f">'+x[1]+'</label><input type="file" accept="image/*" onchange="pick(\''+x[0]+'\',this)"><img class="pv" id="pv_'+x[0]+'" style="display:none" alt="">'; }).join("");
+    h+='</details></div>';
+  }
+  h+='<div class="card"><label class="f" style="margin-top:0">✍ 서명 * (손가락으로 이름을 써 주세요)</label><canvas id="pad"></canvas><div style="text-align:right;margin-top:6px"><button class="btn" style="background:#475569;padding:9px 14px;font-size:15px" onclick="clr()">지우고 다시</button></div></div>';
+  h+='<div class="card"><label style="display:flex;gap:9px;align-items:flex-start;font-size:15px;font-weight:700"><input type="checkbox" id="ag">개인정보 수집·이용에 동의합니다 *</label><div class="note" style="margin-top:7px">· 모으는 것: 성명, 생년월일, 연락처, 서명'+(A.acct?', (낸 분만) 계좌·주소':'')+(A.ph?', (낸 분만) 신분증·통장사본':'')+'<br>· 쓰는 곳: '+esc(C.title)+' 참석 확인, 참석비 지급과 사업 정산<br>· 보관: 사업 정산과 서류 보관 기간이 끝나면 지웁니다<br>· 동의하지 않을 수 있지만, 그러면 온라인 서명 대신 종이로 서명해야 합니다</div></div>';
+  h+='<button class="btn" id="go" style="background:#15803d;width:100%;font-size:20px;padding:17px;margin-bottom:30px" onclick="send()">✅ 서명 내기</button>';
+  el("app").innerHTML=h; pad();
+}
+function pad(){
+  var c=el("pad"), r=window.devicePixelRatio||1, g=c.getContext("2d"), on=false, x=0, y=0;
+  c.width=c.clientWidth*r; c.height=c.clientHeight*r; g.scale(r,r); g.lineWidth=3; g.lineCap=g.lineJoin="round"; g.strokeStyle="#111"; DIRTY=false;
+  function p(e){ var b=c.getBoundingClientRect(); return [e.clientX-b.left,e.clientY-b.top]; }
+  c.onpointerdown=function(e){ on=true; var a=p(e); x=a[0]; y=a[1]; try{ c.setPointerCapture(e.pointerId); }catch(z){} e.preventDefault(); };
+  c.onpointermove=function(e){ if(!on) return; var a=p(e); g.beginPath(); g.moveTo(x,y); g.lineTo(a[0],a[1]); g.stroke(); x=a[0]; y=a[1]; DIRTY=true; e.preventDefault(); };
+  c.onpointerup=c.onpointercancel=function(){ on=false; };
+}
+function clr(){ var c=el("pad"), g=c.getContext("2d"); g.save(); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,c.width,c.height); g.restore(); DIRTY=false; }
+function sig(){   // 서명만 남기고 여백은 잘라 작게
+  var c=el("pad"), W=c.width, H=c.height, d=c.getContext("2d").getImageData(0,0,W,H).data, a=W, b=H, e=0, f=0;
+  for(var y=0;y<H;y++) for(var x=0;x<W;x++) if(d[(y*W+x)*4+3]>20){ if(x<a)a=x; if(x>e)e=x; if(y<b)b=y; if(y>f)f=y; }
+  if(e<a) return ""; var w=e-a+1, h=f-b+1; if(Math.max(w,h)<25) return "";
+  var s=Math.min(1,420/w,200/h), o=document.createElement("canvas"); o.width=Math.max(1,Math.round(w*s))+8; o.height=Math.max(1,Math.round(h*s))+8; o.getContext("2d").drawImage(c,a,b,w,h,4,4,o.width-8,o.height-8); return o.toDataURL("image/png");
+}
+function pick(k,inp){
+  var f=inp.files[0], v=el("pv_"+k); if(!f){ delete IMG[k]; v.style.display="none"; return; }
+  var u=URL.createObjectURL(f), im=new Image();
+  im.onload=function(){ var s=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement("canvas"); c.width=Math.round(im.naturalWidth*s); c.height=Math.round(im.naturalHeight*s); var g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height); IMG[k]=c.toDataURL("image/jpeg",0.75); v.src=IMG[k]; v.style.display="block"; URL.revokeObjectURL(u); };
+  im.onerror=function(){ inp.value=""; delete IMG[k]; v.style.display="none"; alert("이 사진은 열 수 없어요 — 다른 사진으로 해 주세요"); };
+  im.src=u;
+}
+function row(){
+  var nm=val("nm").replace(/\s+/g,""), bd=bdN(val("bd")), tel=val("tel").replace(/[^\d-]/g,""), ds={};
+  document.querySelectorAll(".d").forEach(function(c){ if(c.checked) ds[c.value]=true; });
+  if(!nm) return "성명을 넣어 주세요"; if(!bd) return "생년월일을 840606 처럼 넣어 주세요"; if(tel.replace(/\D/g,"").length<9) return "연락처를 넣어 주세요"; if(!Object.keys(ds).length) return "참석한 날을 골라 주세요";
+  var s=DIRTY?sig():""; if(!s) return "서명을 해 주세요"; if(!el("ag").checked) return "개인정보 수집·이용 동의에 체크해 주세요";
+  var o={nm:nm,bd:bd,tel:tel,ds:ds,sig:s,at:firebase.database.ServerValue.TIMESTAMP}; ["bank","acct","addr"].forEach(function(k){ var x=val(k); if(x) o[k]=x; }); ["id","bk"].forEach(function(k){ if(IMG[k]) o[k]=IMG[k]; }); return o;
+}
+function send(){
+  var o=row(); if(typeof o==="string") return alert(o);
+  var b=el("go"); b.disabled=true; b.textContent="보내는 중…";
+  fbDb.ref("/crewIn/"+T).push().set(o).then(function(){
+    try{ localStorage.setItem("crew_done_"+T,o.nm+" 님 이름으로"); }catch(e){} IMG={};
+    msg('<div style="font-size:46px">✅</div><b style="font-size:20px">서명을 냈어요</b><br>'+esc(o.nm)+' 님, 고맙습니다. 이 창은 닫아도 돼요.<br><br><button class="btn" style="background:#1d4ed8;font-size:16px" onclick="draw()">다른 분 이어서 서명하기</button>');
+  }).catch(function(e){ b.disabled=false; b.textContent="✅ 서명 내기"; alert("보내지 못했어요 — 잠시 뒤 다시 눌러 주세요\n("+(e&&e.message||e)+")"); });
+}
+if(!T) draw(); else fbDb.ref("/crewPub/"+T).once("value").then(function(s){ C=s.val(); draw(); }).catch(function(){ msg("불러오지 못했어요 — 잠시 뒤 다시 열어 주세요"); });
+</script></body></html>

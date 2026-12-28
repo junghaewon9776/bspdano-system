@@ -508,9 +508,10 @@ body.sv-on .popup{padding-left:calc(48vw + 16px)}
 <script src="pb.js?v=20261103t"></script>
 <script src="recv.js?v=20261103t"></script>
 <script src="easy.js?v=20261103t"></script>
-<script src="tabperm.js?v=20261103u"></script>
+<script src="tabperm.js?v=20261228a"></script>
 <script>var TH_BASE = { c1: "#2563eb", c2: "#1d4ed8", bar: "#2563eb", accent: "#2563eb", label: "🔵 기본 (파란색)", ph: "예: 천년의 숨결, 법성포단오제", sky: false };</script>
 <script src="theme.js?v=20261104e"></script>
+<script src="crew.js?v=20261228b"></script>
 
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" onerror="console.warn('XLSX CDN load failed')"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js" onerror="console.warn('xlsx-js-style CDN load failed')"></script>
@@ -1512,6 +1513,7 @@ function mkTabs(){
   // ── 관리 ──
   var c4=[];
   if(HM("mem")) c4.push({k:"mem",l:"인원관리"});
+  if(typeof _crCan==="function" && _crCan()) c4.push({k:"crew",l:"✍ 활동 명단·서명"});
   if(HM("rental")) c4.push({k:"rental",l:"대여자산"});
   if(HM("files")) c4.push({k:"files",l:"자료실"});
   if(isA() && HM("contract")) c4.push({k:"contract",l:"계약서"});
@@ -6037,6 +6039,7 @@ function draw(){
   else if(CTAB=="rpt")el.innerHTML=dReport();
   else if(CTAB=="fee")el.innerHTML=dFee();
   else if(CTAB=="bank")el.innerHTML=dBank();
+  else if(CTAB=="crew")el.innerHTML=dCrew();
   else if(CTAB=="rental")el.innerHTML=dRental();
   else if(CTAB=="files"){ el.innerHTML=dFiles(); loadFileFolders(); }
   else if(CTAB=="contract"){ el.innerHTML=dContract(); loadContracts(); }
@@ -12796,6 +12799,16 @@ async function galZip(){
 // ===== 인원 =====
 var MEM_STATUS_FILTER = "all"; // all | new | active | left
 var MEM_NEW_DAYS = parseInt(localStorage.getItem("MEM_NEW_DAYS")||"365",10) || 365;
+// 🔍 인원 검색 — 이름(초성 가능)·전화·주소·소속·비고
+var MEM_Q = "";
+function _memCho(s){ return String(s||"").replace(/[가-힣]/g,function(c){ return "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ".charAt(Math.floor((c.charCodeAt(0)-44032)/588)); }); }
+function _memKey(m){ var a=[m.nm,m.ar,m.tel,m.bd,m.addr,m.trad].map(function(x){ return String(x||"").replace(/\s/g,"").toLowerCase(); }); return a.join("|")+"|"+String(m.tel||"").replace(/\D/g,"")+"|"+_memCho(a[0]); }
+function _memHit(key){ var q=MEM_Q.toLowerCase().split(/\s+/).filter(Boolean); return q.every(function(x){ return key.indexOf(x)>=0 || (/^[\d-]+$/.test(x) && x.replace(/-/g,"") && key.indexOf(x.replace(/-/g,""))>=0); }); }
+function _memSearch(v){   // 칠 때마다 화면을 새로 그리지 않고 줄만 가림 (한글 입력 안 끊기게)
+  MEM_Q=String(v||"").trim(); var tot=0;
+  document.querySelectorAll(".memG").forEach(function(g){ var n=0; g.querySelectorAll("tr[data-mq]").forEach(function(r){ var on=_memHit(r.getAttribute("data-mq")); r.style.display=on?"":"none"; if(on) r.cells[0].textContent=++n; }); g.style.display=n?"":"none"; var c=g.querySelector(".memGn"); if(c) c.textContent=n; tot+=n; });
+  var o=document.getElementById("memQn"); if(o) o.textContent=MEM_Q?(tot?tot+"명 찾음":"찾는 사람이 없어요"):"";
+}
 function setMemStatusFilter(v){ MEM_STATUS_FILTER = v; draw(); }
 function setMemNewDays(v){
   MEM_NEW_DAYS = parseInt(v,10)||365;
@@ -12872,6 +12885,8 @@ function dMem(){
     return MEM_NEW_DAYS+"일";
   }
   var sinceUI = "";
+  h+='<div class="card" style="padding:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="search" id="memQ" value="'+esc(MEM_Q)+'" oninput="_memSearch(this.value)" placeholder="🔍 이름(ㅎㄱㄷ 초성도 돼요)·전화·주소·소속" style="flex:1;min-width:180px;padding:9px 11px;font-size:15px;border:1.5px solid #2563eb;border-radius:8px"><b id="memQn" style="font-size:13px;color:#1d4ed8"></b></div>';
+  if(MEM_Q) setTimeout(function(){ _memSearch(MEM_Q); },0);
   h+='<div class="card" style="padding:10px"><div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">'+
      '<span style="font-size:12px;color:#666;margin-right:8px">상태:</span>'+
      fBtn("all","전체",cAll,"#64748b")+
@@ -12898,8 +12913,8 @@ function dMem(){
       if(aA!==bA)return bA-aA;
       return String(a.nm||"").localeCompare(String(b.nm||""),"ko");
     });
-    h+='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">'+
-       '<h3 style="margin:0"><span class="tag tag-b">'+esc(area)+"</span> "+ms.length+'명</h3>'+
+    h+='<div class="card memG"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">'+
+       '<h3 style="margin:0"><span class="tag tag-b">'+esc(area)+'</span> <span class="memGn">'+ms.length+'</span>명</h3>'+
        (SHARE_MEMS?'':'<button class="btn btn-s" style="background:#0ea5e9;color:#fff" onclick="popAddMem(\''+esc(area).replace(/\'/g,"\\'")+'\')">+ 이 소속에 추가</button>')+
        '</div><div class="scrollx"><table><tr><th>No</th><th>이름</th><th>소속</th><th>연락처</th><th class="mobile-hide">생년월일</th><th class="mobile-hide">주소</th><th class="mobile-hide">전승구분</th><th>관리자</th><th></th></tr>';
     for(var i=0;i<ms.length;i++){
@@ -12907,7 +12922,7 @@ function dMem(){
       var st=_memStatus(m);
       var bg = st==="left" ? "#fef2f2" : (st==="new" ? "#ecfdf5" : (m.adm?"#eff6ff":"#fff"));
       var badge = st==="new" ? ' <span class="tag" style="background:#10b981;color:#fff;font-size:10px">🆕 신규</span>' : (st==="left" ? ' <span class="tag" style="background:#ef4444;color:#fff;font-size:10px">🚪 탈퇴</span>' : '');
-      h+='<tr style="background:'+bg+'"><td>'+(i+1)+"</td><td>"+esc(m.nm)+badge+"</td><td><span class=\"tag tag-b\">"+esc(m.ar||"-")+"</span></td>"+
+      h+='<tr data-mq="'+esc(_memKey(m))+'" style="background:'+bg+'"><td>'+(i+1)+"</td><td>"+esc(m.nm)+badge+"</td><td><span class=\"tag tag-b\">"+esc(m.ar||"-")+"</span></td>"+
          '<td style="color:'+(m.tel?"#333":"#ccc")+'">'+(m.tel?telLink(m.tel):'미입력')+'</td>'+
          '<td class="mobile-hide" style="color:'+(m.bd?"#333":"#ccc")+'">'+esc(m.bd||"미입력")+'</td>'+
          '<td class="mobile-hide" style="color:'+(m.addr?"#333":"#ccc")+';font-size:11px">'+esc(m.addr||"-")+(m.zip?' ('+esc(m.zip)+')':'')+'</td>'+
@@ -22534,6 +22549,10 @@ function expMem(){
   if(typeof XLSX=="undefined"){toast("엑셀 라이브러리 로딩중",true);return}
   var af=isA()?(FILT=="전체"?null:FILT):myar();
   var fm=af?mems.filter(function(m){return m.ar==af}):mems;
+  // 화면에서 상태·검색으로 추린 게 있으면 보이는 사람만
+  var _fl=MEM_Q||(MEM_STATUS_FILTER&&MEM_STATUS_FILTER!=="all");
+  if(_fl) fm=fm.filter(function(m){ var s=_memStatus(m), f=MEM_STATUS_FILTER||"all"; return (f==="all"||(f==="active"?s!=="left":s===f)) && (!MEM_Q||_memHit(_memKey(m))); });
+  if(!fm.length) return toast("내보낼 인원이 없어요",true);
   // 소속별로 묶어서 정렬
   fm=fm.slice().sort(function(a,b){
     var av=String(a.ar||""),bv=String(b.ar||"");
@@ -22554,7 +22573,7 @@ function expMem(){
       관리자:m.adm?"O":""
     };
   })),"인원관리");
-  XLSX.writeFile(wb,"인원관리_"+today().replace(/-/g,"")+".xlsx");toast("인원관리 다운로드");
+  XLSX.writeFile(wb,"인원관리_"+today().replace(/-/g,"")+".xlsx");toast("인원관리 "+fm.length+"명 다운로드"+(_fl?" (보이는 사람만)":""));
 }
 // 세입관리 엑셀 내보내기
 function expInc(){

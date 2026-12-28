@@ -100,7 +100,7 @@ function _tpAllTabs(){
     { c: "👥 참가자", t: [["apply", "참가자 관리"], ["apstat", "참가자 현황"], ["awards", "상장현황"], ["apform", "신청폼"]] },
     { c: "💰 재정", t: [["inc", "세입관리"], ["exp", "예산관리 (세출)"], ["rpt", "결산서"], ["fee", "회비"], ["bank", "입출금 (통장)"]] },
     { c: "📋 운영", t: [["dash", "대시보드"], ["act", "활동일지"], ["pur", "물품/구매"], ["gal", "갤러리"]] },
-    { c: "📁 관리", t: [["mem", "인원관리"], ["rental", "대여자산"], ["files", "자료실"], ["contract", "계약서"], ["quote", "견적서"]] },
+    { c: "📁 관리", t: [["mem", "인원관리"], ["crew", "✍ 활동 명단·서명"], ["rental", "대여자산"], ["files", "자료실"], ["contract", "계약서"], ["quote", "견적서"]] },
     { c: "⚙️ 시스템", t: [["notice", "공지"], ["acct", "계정관리"], ["myinfo", "내 정보"], ["evtMgr", W + "관리"], ["forms", "폼 관리"], ["linkTabs", "🔗 연동 탭"], ["modMgr", "📦 모듈 관리"], ["tabPerm", "🙈 계정별 탭 권한"]] }
   ];
   if(typeof dTheme === "function") L[L.length - 1].t.push(["theme", "🎨 화면 꾸미기"]);

@@ -100,6 +100,64 @@
     "phData": {
       ".read": "auth != null && auth.token.sys === 'dano'",
       ".write": "auth != null && auth.token.sys === 'dano'"
+    },
+    "crew": {
+      ".read": "auth != null && auth.token.sys === 'dano' && (auth.token.r === 'super' || auth.token.r === 'admin' || auth.token.r === 'subAdm')",
+      ".write": "auth != null && auth.token.sys === 'dano' && (auth.token.r === 'super' || auth.token.r === 'admin' || auth.token.r === 'subAdm')"
+    },
+    "crewPub": {
+      ".write": "auth != null && auth.token.sys === 'dano' && (auth.token.r === 'super' || auth.token.r === 'admin' || auth.token.r === 'subAdm')",
+      "$t": {
+        ".read": true
+      }
+    },
+    "crewIn": {
+      ".read": "auth != null && auth.token.sys === 'dano' && (auth.token.r === 'super' || auth.token.r === 'admin' || auth.token.r === 'subAdm')",
+      ".write": "auth != null && auth.token.sys === 'dano' && (auth.token.r === 'super' || auth.token.r === 'admin' || auth.token.r === 'subAdm')",
+      "$t": {
+        "$k": {
+          ".write": "!data.exists() && newData.exists() && root.child('crewPub').child($t).child('open').val() === true",
+          ".validate": "newData.hasChildren(['nm','bd','sig','at'])",
+          "nm": {
+            ".validate": "newData.isString() && newData.val().length <= 30"
+          },
+          "bd": {
+            ".validate": "newData.isString() && newData.val().length <= 10"
+          },
+          "tel": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "bank": {
+            ".validate": "newData.isString() && newData.val().length <= 30"
+          },
+          "acct": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "addr": {
+            ".validate": "newData.isString() && newData.val().length <= 120"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "ds": {
+            "$d": {
+              ".validate": "newData.isBoolean() && $d.length === 8"
+            }
+          },
+          "sig": {
+            ".validate": "newData.isString() && newData.val().length <= 300000 && newData.val().beginsWith('data:image/')"
+          },
+          "id": {
+            ".validate": "newData.isString() && newData.val().length <= 2000000 && newData.val().beginsWith('data:image/')"
+          },
+          "bk": {
+            ".validate": "newData.isString() && newData.val().length <= 2000000 && newData.val().beginsWith('data:image/')"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
   }
 }
