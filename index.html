@@ -500,7 +500,7 @@ body.sv-on .popup{padding-left:calc(48vw + 16px)}
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <!-- firebase-storage 제거: 구글 드라이브 프록시로 대체 -->
 <script src="firebase-config.js"></script>
-<script src="common.js?v=20261228ar"></script>
+<script src="common.js?v=20261228m"></script>
 <script src="mod-engine.js?v=20261104drag"></script>
 <script src="sec-auth.js?v=20261024sec2"></script>
 <script src="est.js?v=20261103t"></script>
@@ -511,7 +511,7 @@ body.sv-on .popup{padding-left:calc(48vw + 16px)}
 <script src="tabperm.js?v=20261228a"></script>
 <script>var TH_BASE = { c1: "#2563eb", c2: "#1d4ed8", bar: "#2563eb", accent: "#2563eb", label: "🔵 기본 (파란색)", ph: "예: 천년의 숨결, 법성포단오제", sky: false };</script>
 <script src="theme.js?v=20261104e"></script>
-<script src="crew.js?v=20261228b"></script>
+<script src="crew.js?v=20261228c"></script>
 
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" onerror="console.warn('XLSX CDN load failed')"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js" onerror="console.warn('xlsx-js-style CDN load failed')"></script>
@@ -12827,6 +12827,7 @@ function _memStatus(m){
   return "active";
 }
 function dMem(){
+  var _mr=typeof _mrLoad==="function"&&_crCan(); if(_mr) _mrLoad();
   var af=isA()?(FILT=="전체"?null:FILT):myar();
   var fm2=af?mems.filter(function(m){return m.ar==af}):mems;
   // 상태 필터 (신규는 재직중의 하위 — 재직중 필터 시 신규도 포함)
@@ -12885,7 +12886,7 @@ function dMem(){
     return MEM_NEW_DAYS+"일";
   }
   var sinceUI = "";
-  h+='<div class="card" style="padding:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="search" id="memQ" value="'+esc(MEM_Q)+'" oninput="_memSearch(this.value)" placeholder="🔍 이름(ㅎㄱㄷ 초성도 돼요)·전화·주소·소속" style="flex:1;min-width:180px;padding:9px 11px;font-size:15px;border:1.5px solid #2563eb;border-radius:8px"><b id="memQn" style="font-size:13px;color:#1d4ed8"></b></div>';
+  h+='<div class="card" style="padding:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="search" id="memQ" value="'+esc(MEM_Q)+'" oninput="_memSearch(this.value)" placeholder="🔍 이름(ㅎㄱㄷ 초성도 돼요)·전화·주소·소속" style="flex:1;min-width:180px;padding:9px 11px;font-size:15px;border:1.5px solid #2563eb;border-radius:8px"><b id="memQn" style="font-size:13px;color:#1d4ed8"></b>'+(_mr?_mrBar():"")+'</div>';
   if(MEM_Q) setTimeout(function(){ _memSearch(MEM_Q); },0);
   h+='<div class="card" style="padding:10px"><div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">'+
      '<span style="font-size:12px;color:#666;margin-right:8px">상태:</span>'+
@@ -12916,15 +12917,15 @@ function dMem(){
     h+='<div class="card memG"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">'+
        '<h3 style="margin:0"><span class="tag tag-b">'+esc(area)+'</span> <span class="memGn">'+ms.length+'</span>명</h3>'+
        (SHARE_MEMS?'':'<button class="btn btn-s" style="background:#0ea5e9;color:#fff" onclick="popAddMem(\''+esc(area).replace(/\'/g,"\\'")+'\')">+ 이 소속에 추가</button>')+
-       '</div><div class="scrollx"><table><tr><th>No</th><th>이름</th><th>소속</th><th>연락처</th><th class="mobile-hide">생년월일</th><th class="mobile-hide">주소</th><th class="mobile-hide">전승구분</th><th>관리자</th><th></th></tr>';
+       '</div><div class="scrollx"><table><tr><th>No</th><th>이름</th><th>소속</th><th>연락처</th>'+(_mr?'<th class="mobile-hide">주민번호</th>':'')+'<th class="mobile-hide">생년월일</th><th class="mobile-hide">주소</th><th class="mobile-hide">전승구분</th><th>관리자</th><th></th></tr>';
     for(var i=0;i<ms.length;i++){
       var m=ms[i];
-      var st=_memStatus(m);
+      var st=_memStatus(m), _bd=_mr?_mrBd(m):m.bd;
       var bg = st==="left" ? "#fef2f2" : (st==="new" ? "#ecfdf5" : (m.adm?"#eff6ff":"#fff"));
       var badge = st==="new" ? ' <span class="tag" style="background:#10b981;color:#fff;font-size:10px">🆕 신규</span>' : (st==="left" ? ' <span class="tag" style="background:#ef4444;color:#fff;font-size:10px">🚪 탈퇴</span>' : '');
       h+='<tr data-mq="'+esc(_memKey(m))+'" style="background:'+bg+'"><td>'+(i+1)+"</td><td>"+esc(m.nm)+badge+"</td><td><span class=\"tag tag-b\">"+esc(m.ar||"-")+"</span></td>"+
          '<td style="color:'+(m.tel?"#333":"#ccc")+'">'+(m.tel?telLink(m.tel):'미입력')+'</td>'+
-         '<td class="mobile-hide" style="color:'+(m.bd?"#333":"#ccc")+'">'+esc(m.bd||"미입력")+'</td>'+
+         (_mr?_mrTd(m):"")+'<td class="mobile-hide" style="color:'+(_bd?"#333":"#ccc")+'">'+esc(_bd||"미입력")+'</td>'+
          '<td class="mobile-hide" style="color:'+(m.addr?"#333":"#ccc")+';font-size:11px">'+esc(m.addr||"-")+(m.zip?' ('+esc(m.zip)+')':'')+'</td>'+
          '<td class="mobile-hide" style="color:'+(m.trad?"#333":"#ccc")+';font-size:11px">'+esc(m.trad||"-")+'</td>'+
          '<td>'+(m.adm?'<span class="tag" style="background:#2563eb;color:#fff">관리자</span>':'-')+'</td>'+
@@ -13346,6 +13347,7 @@ function popAddMem(presetAr){
   openPopup('<h3>인원 추가'+(presetAr?' <span style="font-size:12px;color:#0ea5e9">(소속: '+esc(presetAr)+')</span>':'')+' <button class="close-x" onclick="closePopup()">&times;</button></h3>'+
     '<div class="frow fr2"><div><label>이름 *</label><input type="text" id="amNm"></div>'+
     '<div><label>소속 *</label><select id="amAr">'+ao+'</select></div></div>'+
+    (typeof _mrField==="function"?_mrField("am"):"")+
     '<div class="frow fr2"><div><label>연락처</label><input type="text" id="amTel" placeholder="01012345678" oninput="this.value=fmTel(this.value)"></div>'+
     '<div><label>생년월일</label><input type="date" id="amBd"></div></div>'+
     '<div class="frow fr1"><div><label>주소</label><input type="text" id="amAddr" placeholder="전남 영광군 법성면 ..."></div></div>'+
@@ -13372,10 +13374,14 @@ async function addMemX(){
     leftDt:(document.getElementById("amLeftDt")||{}).value||"",
     adm:(document.getElementById("amAdm")||{}).checked?true:false
   };
+  var _rr=typeof _mrRead==="function"?_mrRead("am"):null;
+  if(_rr&&_mrBad(_rr)){alert(_mrBad(_rr));return}
+  if(_rr) p.bd=_crBdT(_crBdOf(_rr));   // 생년월일은 주민번호에서
   showLoading("저장 중...");
   var r=await api("addMem",p);
   hideLoading();
   if(!r.ok){alert(r.err);return}
+  if(_rr) try{ await _mrSave([{m:p,nm:p.nm,bd:p.bd,tel:p.tel,addr:p.addr,rrn:_rr}]); }catch(e){ alert("인원은 추가했는데 주민번호는 저장하지 못했어요: "+(e.message||e)); }
   p.id=r.id;mems.push(p);
   closePopup();toast("추가 완료");draw();
 }
@@ -13393,8 +13399,9 @@ function edM(id){
   openPopup('<h3>인원 수정 <button class="close-x" onclick="closePopup()">&times;</button></h3>'+
     '<div class="frow fr2"><div><label>이름</label><input type="text" id="emNm" value="'+esc(m.nm)+'"></div>'+
     '<div><label>소속</label><select id="emAr">'+ao+'</select></div></div>'+
+    (typeof _mrField==="function"?_mrField("em",m):"")+
     '<div class="frow fr2"><div><label>연락처</label><input type="text" id="emTel" value="'+esc(m.tel||"")+'" oninput="this.value=fmTel(this.value)"></div>'+
-    '<div><label>생년월일</label><input type="date" id="emBd" value="'+esc(m.bd||"")+'"></div></div>'+
+    '<div><label>생년월일</label><input type="date" id="emBd" value="'+esc((typeof _mrBd==="function"?_mrBd(m):m.bd)||"")+'"></div></div>'+
     '<div class="frow fr1"><div><label>주소</label><input type="text" id="emAddr" value="'+esc(m.addr||"")+'"></div></div>'+
     '<div class="frow fr2"><div><label>우편번호</label><input type="text" id="emZip" maxlength="5" value="'+esc(m.zip||"")+'" style="font-family:monospace"></div>'+
     '<div><label>전승구분</label><input type="text" id="emTrad" value="'+esc(m.trad||"")+'"></div></div>'+
@@ -13418,10 +13425,14 @@ async function saveM(id){
     adm:(document.getElementById("emAdm")||{}).checked?true:false
   };
   if(p.ar===undefined)delete p.ar;
+  var _rr=typeof _mrRead==="function"?_mrRead("em"):null;
+  if(_rr&&_mrBad(_rr)){alert(_mrBad(_rr));return}
+  if(_rr) p.bd=_crBdT(_crBdOf(_rr));   // 생년월일은 주민번호에서
   showLoading("저장 중...");
   var r=await api("updateMem",p);
   hideLoading();
   if(!r.ok){alert(r.err);return}
+  if(_rr!==null) try{ await _mrSave([{m:mems.filter(function(x){return x.id==id})[0],nm:p.nm,bd:p.bd,tel:p.tel,addr:p.addr,rrn:_rr}]); }catch(e){ alert("다른 내용은 저장했는데 주민번호는 저장하지 못했어요: "+(e.message||e)); }
   for(var i=0;i<mems.length;i++)if(mems[i].id==id)Object.assign(mems[i],p);
   closePopup();toast("수정 완료");draw();
 }
@@ -22559,13 +22570,15 @@ function expMem(){
     if(av!==bv)return av.localeCompare(bv,"ko");
     return String(a.nm||"").localeCompare(String(b.nm||""),"ko");
   });
+  var _mr=typeof _mrP==="function"&&_crCan()&&!!_mrP(), _full=_mr&&confirm("엑셀에 주민번호 뒷자리까지 넣을까요?\n\n확인 = 다 넣기 / 취소 = 뒷자리 가리기");
   var wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(fm.map(function(m,i){
     return{
       No:i+1,
       소속:m.ar||"",
       이름:m.nm||"",
-      생년월일:m.bd||"",
+      ...(_mr?{주민번호:_full?_crRrnF(_mrRrn(m)):_crRrnM(_mrRrn(m))}:{}),
+      생년월일:(_mr?_mrBd(m):m.bd)||"",
       주소:m.addr||"",
       우편번호:m.zip||"",
       연락처:m.tel||"",
@@ -22751,14 +22764,14 @@ async function tmplMem(){
   if(typeof XLSX=="undefined"){toast("엑셀 라이브러리 로딩중",true);return}
   var wb=XLSX.utils.book_new();
   tmplSheet(wb,"인원관리",
-    ["No","소속","이름","생년월일","주소","우편번호","연락처","전승구분","관리자"],
-    [[1,"제전위원회","박종현","650616","전남 영광군 법성면 진굴비길 88-1","57009","010-9850-9279","용왕제.난장트기(제례.소도구)",""],
-     [2,"제전위원회","강원영","670723","전남 영광군 법성면 굴비로4길 14","57014","010-4911-4022","용왕제.난장트기(제례)","O"],
-     [3,"공연단","이영희","720305","전남 영광군 법성면 영광로 327","57021","010-3456-7890","민요","O"]],
-    [5,14,10,12,30,10,16,24,8]);
+    ["No","소속","이름","주민번호","생년월일","주소","우편번호","연락처","전승구분","관리자"],
+    [[1,"제전위원회","박종현","650616-1******","1965-06-16","전남 영광군 법성면 진굴비길 88-1","57009","010-9850-9279","용왕제.난장트기(제례.소도구)",""],
+     [2,"제전위원회","강원영","","1967-07-23","전남 영광군 법성면 굴비로4길 14","57014","010-4911-4022","용왕제.난장트기(제례)","O"],
+     [3,"공연단","이영희","","1972-03-05","전남 영광군 법성면 영광로 327","57021","010-3456-7890","민요","O"]],
+    [5,14,10,16,12,30,10,16,24,8]);
   await writeXlsxWithDropdowns(wb,"양식_인원관리.xlsx",[
     {sheet:"인원관리",col:"B",fromRow:2,toRow:500,list:AR.join(",")},
-    {sheet:"인원관리",col:"I",fromRow:2,toRow:500,list:"O,"}
+    {sheet:"인원관리",col:"J",fromRow:2,toRow:500,list:"O,"}
   ]);
   toast("인원관리 양식 다운로드");
 }
@@ -23386,30 +23399,39 @@ async function doImp(inp){
       // 인원 - 전체 교체 (단일 RPC로 벌크 처리: 빠름)
       if((impMode=="all"||impMode=="mem")&&wb.SheetNames.indexOf("인원관리")>=0){
         var r4=XLSX.utils.sheet_to_json(wb.Sheets["인원관리"],{raw:false, dateNF:'yyyy-mm-dd HH:MM:SS'});
-        var rowsOut=[];
+        var rowsOut=[], rrOut=[], nUpd=0;
+        if(typeof _mrP==="function"&&_crCan()&&!_mrP()) try{ MR=(await _crRef("people").once("value")).val()||{}; }catch(e){}
         for(var i=0;i<r4.length;i++){
           var x=r4[i];
           var posStr=String(x["직위"]||"").trim();
           var admStr=String(x["관리자"]||"").trim().toUpperCase();
           var nm=String(x["이름"]||"").trim();
           if(!nm)continue; // 빈 이름 skip
+          var _xr=String(x["주민번호"]||x["주민등록번호"]||"").trim(); if(typeof _mrOk!=="function"||!_mrOk(_xr)) _xr="";
           rowsOut.push({
             nm:nm,
             ar:String(x["소속"]||x["부서"]||""),
             tel:_normPhone(x["연락처"]),
             ld:(posStr===LBL.leader||posStr==="단장"||posStr==="반장"||posStr==="회장"||posStr==="대표"),
-            bd:String(x["생년월일"]||""),
+            bd:_xr?_crBdT(_crBdOf(_xr)):String(x["생년월일"]||""),
             addr:String(x["주소"]||""),
             zip:String(x["우편번호"]||""),
             trad:String(x["전승구분"]||""),
             adm:(admStr==="O"||admStr==="Y"||admStr==="TRUE"||admStr==="1"||admStr==="관리자")
           });
+          // 이미 있는 사람(이름 + 생년월일이나 전화가 같음)은 새로 넣지 않고 적힌 칸만 고침
+          var _row=rowsOut[rowsOut.length-1], _d=function(v){ return String(v||"").replace(/\D/g,""); }, _nk=function(v){ return String(v||"").replace(/\s/g,""); };
+          var _same=(mems||[]).filter(function(m){ return _nk(m.nm)===_nk(nm) && ((_d(_row.tel)&&_d(m.tel)===_d(_row.tel)) || (_d(_row.bd)&&_d(m.bd)===_d(_row.bd))); });
+          if(_same.length===1){ _row.id=_same[0].id; nUpd++; }
+          if(_xr) rrOut.push({m:_row,nm:nm,bd:_row.bd,tel:_row.tel,addr:_row.addr,rrn:_xr});
         }
         if(rowsOut.length){
           showLoading("인원 "+rowsOut.length+"명 일괄 저장중...");
           var rsB=await api("bulkReplaceMems",{rows:rowsOut,mode:"append"});
           if(rsB&&rsB.ok){
-            c+=rsB.cnt||rowsOut.length;
+            c+=rowsOut.length;
+            var nRr=0; try{ nRr=rrOut.length?await _mrSave(rrOut):0; }catch(e){ fail+=rrOut.length; toast("주민번호 저장 실패: "+(e.message||e),true); }
+            alert("인원관리 가져오기\n새로 "+(rowsOut.length-nUpd)+"명 · 이미 있어서 고친 사람 "+nUpd+"명"+(rrOut.length?"\n주민번호 바뀐 사람 "+nRr+"명":""));
             if(rsB.newGroups) toast("소속 "+rsB.newGroups+"건 자동 생성");
             // 서버 정본이 바뀌었으니 apiRefresh로 동기화
             var ref=await api("refresh",{});

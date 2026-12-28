@@ -2028,6 +2028,12 @@ function _apiBulkReplaceMems(p) {
     newRows.forEach(function(r) { if (r && r.ar) r.ar = _arNm(r.ar); });
     if (p.mode === "append") {
       newRows.forEach(function(r) {
+        var had = r.id ? arr.filter(function(a) { return a.id === r.id; })[0] : null;
+        if (had) {   // 이미 있는 사람 — 적힌 칸만 고침 (빈칸으로 지우지 않음)
+          ["nm","ar","tel","bd","addr","zip","trad"].forEach(function(k) { if (r[k]) had[k] = r[k]; });
+          if (r.adm) had.adm = true;
+          return;
+        }
         if (!r.id) r.id = uid();
         if (!r.createdAt) r.createdAt = now_();
         r.evtId = evtId;

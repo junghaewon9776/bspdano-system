@@ -491,3 +491,48 @@ async function crXlGo(){
   window.CR_XL = null; CR = null; _crDraw();
 }
 async function _crSigFile(f){ var u = URL.createObjectURL(f), im = await _crLoadImg(u), s = Math.min(1, 420 / im.naturalWidth), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); return c.toDataURL("image/png"); }
+
+// ===== 🪪 인원관리 주민번호 =====
+//   인원 자료(/evtData)는 로그인한 사람이 다 읽으므로 주민번호를 거기 두지 않고, 관리자만 읽는 /crew/people 에서 이어 보여 준다
+var MR = null, MR_ING = false, MR_ERR = "";
+function _mrP(){ return CR ? CR.people : MR; }
+function _mrLoad(){
+  if(_mrP() || MR_ING || MR_ERR || !_crCan()) return;
+  MR_ING = true;
+  _crRef("people").once("value").then(function(s){ MR_ING = false; MR = s.val() || {}; if(CTAB === "mem") draw(); }).catch(function(e){ MR_ING = false; MR_ERR = String(e && (e.code || e.message) || e); if(CTAB === "mem") draw(); });
+}
+function _mrOk(v){ var d = _crDig(v); return d.length === 13 && !/\*/.test(String(v)) && !!_crBdN(_crBdOf(d)); }
+function _mrKey(m){   // 같은 사람 — 이름 + 생년월일, 안 되면 이름 + 전화, 둘 다 없으면 이름이 하나뿐일 때
+  var P = _mrP(); if(!P || !m) return "";
+  var bd = _crBdN(m.bd), tel = _crDig(m.tel), L = Object.keys(P).filter(function(k){ return _crNm(P[k].nm) === _crNm(m.nm); });
+  var e = bd ? L.filter(function(k){ return P[k].bd === bd; }) : []; if(e.length) return e[0];
+  e = tel ? L.filter(function(k){ return _crDig(P[k].tel) === tel; }) : []; if(e.length) return e[0];
+  return L.length === 1 && (!bd || !P[L[0]].bd) ? L[0] : "";
+}
+function _mrRrn(m){ var k = _crCan() ? _mrKey(m) : ""; return k ? _mrP()[k].rrn || "" : ""; }
+function _mrBd(m){ var r = _mrRrn(m); return _mrOk(r) ? _crBdT(_crBdOf(r)) : m.bd || ""; }   // 생년월일은 주민번호에서
+function _mrTd(m){ var r = _mrRrn(m); return '<td class="mobile-hide" style="white-space:nowrap;color:' + (r ? "#333" : "#ccc") + '">' + esc(r ? (CR_SHOWRRN ? _crRrnF(r) : _crRrnM(r)) : "미입력") + '</td>'; }
+function _mrBar(){
+  if(!_crCan()) return "";
+  if(MR_ERR && !_mrP()) return '<span style="font-size:12px;color:#b91c1c;font-weight:700">주민번호를 못 불러왔어요 — DB 규칙을 게시해야 보여요</span>';
+  return '<label style="font-size:13px;cursor:pointer;white-space:nowrap"><input type="checkbox" data-noshift ' + (CR_SHOWRRN ? "checked" : "") + ' onchange="CR_SHOWRRN=this.checked;draw()"> 주민번호 뒷자리 보기</label>';
+}
+function _mrField(px, m){   // 인원 추가·수정 창
+  if(!_crCan() || !_mrP()) return "";
+  return '<div class="frow fr1"><div><label>주민번호 <span style="font-size:11px;color:#64748b">(넣으면 생년월일이 저절로 들어가요 · 관리자만 보여요)</span></label><input type="text" id="' + px + 'Rrn" value="' + esc(_crRrnF(m ? _mrRrn(m) : "")) + '" placeholder="000000-0000000" inputmode="numeric" maxlength="14" autocomplete="off" oninput="this.value=_crRrnF(this.value);if(_mrOk(this.value))document.getElementById(\'' + px + 'Bd\').value=_crBdT(_crBdOf(this.value))"></div></div>';
+}
+function _mrRead(px){ var e = document.getElementById(px + "Rrn"); return e ? e.value.trim() : null; }   // null = 칸이 없음
+function _mrBad(v){ return v && !_mrOk(v) ? "주민번호를 다시 확인해 주세요 (13자리, 앞 6자리는 생년월일)" : ""; }
+async function _mrSave(L){   // [{ m:찾을 사람, nm, bd, tel, addr, rrn }]
+  var P = _mrP(), u = {}, n = 0; if(!P || !_crCan()) return 0;
+  var ord = Object.keys(P).reduce(function(a, k){ return Math.max(a, P[k].ord || 0); }, 0), set = [];
+  L.forEach(function(x){
+    var k = _mrKey(x.m), r = _crRrnF(x.rrn), bd = _mrOk(r) ? _crBdOf(r) : _crBdN(x.bd), o;
+    if(k){ var p = P[k]; if((p.rrn || "") === r && p.nm === x.nm && (!bd || p.bd === bd)) return; o = { rrn: r, nm: x.nm, at: Date.now(), by: _crBy() }; if(bd) o.bd = bd; }
+    else { if(!r) return; k = _crRef("people").push().key; o = { nm: x.nm, grp: _crOrg(), rrn: r, bd: bd, tel: _crTelF(x.tel), addr: String(x.addr || ""), bank: "", acct: "", memo: "", ord: ++ord, at: Date.now(), by: _crBy() }; }
+    for(var f in o) u["people/" + k + "/" + f] = o[f];
+    set.push([k, o]); n++;
+  });
+  if(!n) return 0;
+  await _crRef().update(u); set.forEach(function(s){ P[s[0]] = Object.assign({}, P[s[0]], s[1]); }); return n;
+}
